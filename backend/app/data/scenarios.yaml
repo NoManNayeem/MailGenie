@@ -1,0 +1,200 @@
+# 10 evaluation scenarios. Each has the three generation inputs plus a
+# human-authored reference email (the "ideal" output) used for reference-based judging.
+
+- name: follow_up_meeting
+  intent: Follow up after a project kickoff meeting
+  tone: formal
+  key_facts:
+    - Meeting was held on Monday
+    - Agreed to deliver the design mockups by next Friday
+    - Weekly check-ins every Tuesday at 10am
+  reference_email: |
+    Subject: Recap and next steps from Monday's kickoff
+
+    Dear Team,
+
+    Thank you for a productive kickoff on Monday. As agreed, we will deliver the design
+    mockups by next Friday and hold weekly check-ins every Tuesday at 10am to keep us aligned.
+
+    Please let me know if the proposed cadence works for everyone.
+
+    Best regards,
+    Jordan
+
+- name: rfp_request
+  intent: Request detailed pricing and timeline for a proposal
+  tone: formal
+  key_facts:
+    - Project is a customer portal redesign
+    - Budget range is $40k-$60k
+    - Need the proposal by end of month
+  reference_email: |
+    Subject: Request for proposal — customer portal redesign
+
+    Dear Partner,
+
+    We are planning a customer portal redesign with a budget in the $40k–$60k range and would
+    appreciate a detailed proposal covering pricing and timeline. Could you send it to us by the
+    end of the month?
+
+    Thank you for your time.
+
+    Sincerely,
+    Morgan
+
+- name: cold_outreach
+  intent: Introduce our analytics product to a prospective customer
+  tone: casual
+  key_facts:
+    - Product is a no-code analytics dashboard
+    - Saves teams ~5 hours per week on reporting
+    - Free 30-day trial available
+  reference_email: |
+    Subject: A faster way to handle your weekly reporting
+
+    Hi Taylor,
+
+    I'll keep this short — we built a no-code analytics dashboard that's saving teams around five
+    hours a week on reporting. No setup headaches, and there's a free 30-day trial if you'd like
+    to kick the tires.
+
+    Cheers,
+    Riley
+
+- name: payment_reminder
+  intent: Remind a client about an overdue invoice
+  tone: urgent
+  key_facts:
+    - Invoice #2207 is 15 days overdue
+    - Amount due is $3,200
+    - Late fee applies after 30 days
+  reference_email: |
+    Subject: Action needed — invoice #2207 is now overdue
+
+    Hello,
+
+    Our records show invoice #2207 for $3,200 is now 15 days overdue. To avoid the late fee that
+    applies after 30 days, please arrange payment as soon as possible.
+
+    Thank you for your prompt attention.
+
+    Regards,
+    Accounts Receivable
+
+- name: apology_outage
+  intent: Apologize to customers for a service outage
+  tone: empathetic
+  key_facts:
+    - Outage lasted 2 hours on Wednesday morning
+    - Caused by a database failover issue
+    - Service is fully restored and a fix is deployed
+  reference_email: |
+    Subject: We're sorry about Wednesday's disruption
+
+    Hi there,
+
+    We know you count on us, so we're sorry: on Wednesday morning a database failover issue took
+    our service offline for about two hours. The service is fully restored and we've deployed a fix
+    to prevent it from happening again.
+
+    Thank you for your patience and trust.
+
+    Warmly,
+    The Operations Team
+
+- name: internal_update
+  intent: Update the team on quarterly progress
+  tone: casual
+  key_facts:
+    - We hit 112% of the Q2 revenue target
+    - Two new engineers join next week
+    - Team lunch on Friday to celebrate
+  reference_email: |
+    Subject: Q2 wrap-up — we crushed it 🎉
+
+    Hey team,
+
+    Quick update: we closed Q2 at 112% of our revenue target — huge work by everyone. Two new
+    engineers are joining us next week, and to celebrate, lunch is on the company this Friday.
+
+    See you there!
+    Sam
+
+- name: escalation
+  intent: Escalate an unresolved support ticket to a manager
+  tone: urgent
+  key_facts:
+    - Ticket #5567 has been open for 8 days
+    - Customer is a key enterprise account
+    - Requesting a response within 24 hours
+  reference_email: |
+    Subject: Escalation — ticket #5567 open 8 days, enterprise account at risk
+
+    Hi Dana,
+
+    I'm escalating ticket #5567, which has now been open for eight days. The customer is a key
+    enterprise account, and the delay is putting the relationship at risk. Could your team commit
+    to a response within the next 24 hours?
+
+    Thanks for prioritizing this.
+
+    Best,
+    Chris
+
+- name: thank_you_partner
+  intent: Thank a partner for a successful joint event
+  tone: formal
+  key_facts:
+    - Event drew over 300 attendees
+    - Generated 45 qualified leads
+    - Proposing to co-host again next quarter
+  reference_email: |
+    Subject: Thank you — and let's do it again
+
+    Dear Alex,
+
+    Thank you for an outstanding joint event. With over 300 attendees and 45 qualified leads, it
+    exceeded our expectations on every front. Given the results, we'd love to propose co-hosting
+    again next quarter.
+
+    With appreciation,
+    Pat
+
+- name: schedule_reschedule
+  intent: Reschedule a client call due to a conflict
+  tone: empathetic
+  key_facts:
+    - Original call was set for Thursday at 2pm
+    - A conflict came up on our side
+    - Offering Friday at 11am or Monday at 3pm
+  reference_email: |
+    Subject: Apologies — need to move our Thursday call
+
+    Hi Jamie,
+
+    I'm sorry for the short notice: a conflict came up on our side, so I won't be able to keep our
+    Thursday 2pm call. I'd hate to lose the momentum — would Friday at 11am or Monday at 3pm work
+    better for you?
+
+    Thanks so much for understanding.
+
+    Best,
+    Robin
+
+- name: feature_announcement
+  intent: Announce a new feature to existing users
+  tone: casual
+  key_facts:
+    - New feature is dark mode
+    - Available now in settings
+    - Built in response to user feedback
+  reference_email: |
+    Subject: You asked, we shipped — dark mode is here 🌙
+
+    Hey there,
+
+    Good news: dark mode is live! You asked for it, and it's now available right in your settings.
+    Flip it on whenever your eyes need a break.
+
+    Enjoy,
+    The Product Team

@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/*
+  MailGenie palette — Red + White + Black.
+  Light, minimal surface; black ink; a single confident red accent.
+*/
+@theme {
+  --color-background: hsl(0 0% 100%);
+  --color-foreground: hsl(0 0% 7%);
+
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(0 0% 7%);
+
+  --color-muted: hsl(0 0% 96%);
+  --color-muted-foreground: hsl(0 0% 42%);
+
+  --color-border: hsl(0 0% 90%);
+  --color-input: hsl(0 0% 88%);
+  --color-ring: hsl(0 72% 51%);
+
+  /* Black is the primary action; red is the accent/brand */
+  --color-primary: hsl(0 0% 9%);
+  --color-primary-foreground: hsl(0 0% 100%);
+
+  --color-accent: hsl(0 72% 51%);
+  --color-accent-foreground: hsl(0 0% 100%);
+  --color-accent-soft: hsl(0 80% 97%);
+
+  /* Score semantics kept on the red/neutral axis */
+  --color-success: hsl(150 55% 38%);
+  --color-warning: hsl(33 90% 48%);
+  --color-danger: hsl(0 72% 51%);
+
+  --radius: 0.75rem;
+}
+
+* {
+  border-color: var(--color-border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle red top accent bar used by the app shell */
+.brand-rule {
+  background: linear-gradient(90deg, var(--color-accent) 0%, hsl(0 0% 9%) 100%);
+}
+
+/* Card hover lift */
+.lift {
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+.lift:hover {
+  box-shadow: 0 10px 30px -12px hsl(0 0% 0% / 0.18);
+  border-color: hsl(0 0% 82%);
+}
