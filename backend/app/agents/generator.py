@@ -25,6 +25,18 @@ def _ensure_provider_keys() -> None:
         os.environ["GROQ_API_KEY"] = settings.groq_api_key
 
 
+def normalize_model(model: str) -> str:
+    """Pin the OpenAI provider to Chat Completions explicitly.
+
+    In PydanticAI v2.0 the bare ``openai:`` prefix will resolve to the Responses API;
+    mapping it to ``openai-chat:`` keeps today's behavior and silences the deprecation
+    warning without changing functionality.
+    """
+    if model.startswith("openai:"):
+        return "openai-chat:" + model[len("openai:") :]
+    return model
+
+
 # Agents are cheap to construct but we cache per-model to avoid rebuilding.
 _AGENT_CACHE: dict[str, Agent[None, GeneratedEmail]] = {}
 
@@ -34,7 +46,7 @@ def get_generator(model: str) -> Agent[None, GeneratedEmail]:
     _ensure_provider_keys()
     if model not in _AGENT_CACHE:
         _AGENT_CACHE[model] = Agent(
-            model,
+            normalize_model(model),
             output_type=GeneratedEmail,
             system_prompt=SYSTEM_PROMPT,
         )

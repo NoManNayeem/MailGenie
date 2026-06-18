@@ -16,7 +16,7 @@ from __future__ import annotations
 from pydantic_ai import Agent
 from pydantic_ai.settings import ModelSettings
 
-from app.agents.generator import _ensure_provider_keys
+from app.agents.generator import _ensure_provider_keys, normalize_model
 from app.config import get_settings
 from app.schemas import (
     EmailRequest,
@@ -26,7 +26,13 @@ from app.schemas import (
     ToneAlignmentResult,
 )
 
-_JUDGE_SETTINGS = ModelSettings(temperature=0.0)
+def _judge_settings(model: str) -> ModelSettings | None:
+    """Judge at temperature 0 for determinism — but GPT-5-class reasoning models
+    reject any non-default temperature, so omit it for them."""
+    name = model.split(":", 1)[-1].lower()
+    if name.startswith(("gpt-5", "o1", "o3", "o4")):
+        return None
+    return ModelSettings(temperature=0.0)
 
 _FFS_SYSTEM = """\
 You are a meticulous fact-checking judge for generated emails. You are given the required
@@ -61,11 +67,16 @@ _judge_cache: dict[str, Agent] = {}
 def _judge(name: str, system: str, output_type: type) -> Agent:
     if name not in _judge_cache:
         _ensure_provider_keys()
+        judge_model = get_settings().judge_model
+        kwargs = {}
+        settings = _judge_settings(judge_model)
+        if settings is not None:
+            kwargs["model_settings"] = settings
         _judge_cache[name] = Agent(
-            get_settings().judge_model,
+            normalize_model(judge_model),
             output_type=output_type,
             system_prompt=system,
-            model_settings=_JUDGE_SETTINGS,
+            **kwargs,
         )
     return _judge_cache[name]
 
