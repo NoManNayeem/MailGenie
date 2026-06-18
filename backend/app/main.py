@@ -9,15 +9,17 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.generator import generate_email
-from app.benchmark import (
-    METRIC_DEFINITIONS,
-    REPORTS_DIR,
-    run_benchmark,
-    write_reports,
+from app.agents.prompts import (
+    STRATEGY_A,
+    STRATEGY_LABELS,
+    build_user_prompt,
+    system_prompt_for,
 )
-from app.config import get_settings
+from app.benchmark import REPORTS_DIR, run_benchmark, write_reports
+from app.config import describe_model, get_settings
 from app.dataset import load_scenarios
 from app.evals.aggregator import WEIGHTS, evaluate_email
+from app.evals.metrics import METRIC_DEFINITIONS
 from app.schemas import (
     EmailRequest,
     EvaluateRequest,
@@ -30,7 +32,7 @@ settings = get_settings()
 app = FastAPI(
     title="MailGenie API",
     description="Agentic email generation & evaluation platform",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 app.add_middleware(
@@ -49,8 +51,11 @@ def health() -> dict[str, str]:
 @app.get("/config")
 def config() -> dict:
     return {
+        "generation_model": settings.generation_model,
         "judge_model": settings.judge_model,
-        "candidate_models": settings.candidate_models,
+        "generation_model_info": describe_model(settings.generation_model),
+        "judge_model_info": describe_model(settings.judge_model),
+        "strategy_labels": STRATEGY_LABELS,
         "weights": WEIGHTS,
         "metric_definitions": METRIC_DEFINITIONS,
     }
@@ -61,21 +66,30 @@ def scenarios() -> list[dict]:
     return [s.model_dump() for s in load_scenarios()]
 
 
+@app.post("/prompt-preview")
+def prompt_preview(req: EmailRequest, strategy: str = STRATEGY_A) -> dict[str, str]:
+    """Return the system + user prompt that would be sent (for the Compose 'Prompt' tab)."""
+    return {
+        "strategy": strategy,
+        "system_prompt": system_prompt_for(strategy),
+        "user_prompt": build_user_prompt(req, strategy),
+    }
+
+
 @app.post("/generate", response_model=GenerateResponse)
-async def generate(req: EmailRequest, model: str | None = None) -> GenerateResponse:
-    chosen = model or settings.model_a
+async def generate(req: EmailRequest, strategy: str = STRATEGY_A) -> GenerateResponse:
     try:
-        email, latency = await generate_email(req, chosen)
-    except Exception as exc:  # surface provider/auth errors cleanly
+        email, latency = await generate_email(req, strategy=strategy)
+    except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Generation failed: {exc}") from exc
-    return GenerateResponse(email=email, model=chosen, latency_seconds=round(latency, 3))
+    return GenerateResponse(email=email, strategy=strategy, latency_seconds=round(latency, 3))
 
 
 @app.post("/evaluate", response_model=EvaluationResult)
 async def evaluate(payload: EvaluateRequest) -> EvaluationResult:
-    model = payload.model or settings.model_a
+    strategy = payload.strategy or STRATEGY_A
     try:
-        email, latency = await generate_email(payload.request, model)
+        email, latency = await generate_email(payload.request, strategy=strategy)
         metrics, summary = await evaluate_email(
             payload.request, email, reference=payload.reference_email
         )
@@ -83,7 +97,7 @@ async def evaluate(payload: EvaluateRequest) -> EvaluationResult:
         raise HTTPException(status_code=502, detail=f"Evaluation failed: {exc}") from exc
     return EvaluationResult(
         scenario_name="ad-hoc",
-        model=model,
+        strategy=strategy,
         email=email,
         metrics=metrics,
         summary=summary,
@@ -92,10 +106,10 @@ async def evaluate(payload: EvaluateRequest) -> EvaluationResult:
 
 
 @app.post("/benchmark")
-async def benchmark(models: list[str] | None = None) -> dict:
+async def benchmark(strategies: list[str] | None = None) -> dict:
     """Run the full benchmark over all scenarios and (re)write report files."""
     try:
-        results = await run_benchmark(models)
+        results = await run_benchmark(strategies)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Benchmark failed: {exc}") from exc
     paths = write_reports(results)

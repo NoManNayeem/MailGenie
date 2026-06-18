@@ -1,200 +1,154 @@
-# 10 evaluation scenarios. Each has the three generation inputs plus a
-# human-authored reference email (the "ideal" output) used for reference-based judging.
+# 10 evaluation scenarios (ported from the MailGenie design).
+# Each has the three generation inputs plus a human-authored reference email.
 
-- name: follow_up_meeting
-  intent: Follow up after a project kickoff meeting
-  tone: formal
+- name: follow_up_discovery
+  intent: Follow up after a discovery meeting
+  tone: Warm
   key_facts:
-    - Meeting was held on Monday
-    - Agreed to deliver the design mockups by next Friday
-    - Weekly check-ins every Tuesday at 10am
+    - Agreed to a 2-week pilot starting Monday
+    - I'll send the API docs by Wednesday
+    - Next check-in is set for the 28th
   reference_email: |
-    Subject: Recap and next steps from Monday's kickoff
+    Hi Maria,
 
-    Dear Team,
+    Thanks for meeting today. As discussed: pilot starts Monday (2 weeks), API docs from me by Wednesday, and we'll regroup on the 28th.
 
-    Thank you for a productive kickoff on Monday. As agreed, we will deliver the design
-    mockups by next Friday and hold weekly check-ins every Tuesday at 10am to keep us aligned.
+    Looking forward to it.
 
-    Please let me know if the proposed cadence works for everyone.
+    Best,
+    Alex
 
-    Best regards,
-    Jordan
-
-- name: rfp_request
-  intent: Request detailed pricing and timeline for a proposal
-  tone: formal
+- name: request_enterprise_proposal
+  intent: Request enterprise proposal details
+  tone: Formal
   key_facts:
-    - Project is a customer portal redesign
-    - Budget range is $40k-$60k
-    - Need the proposal by end of month
+    - Need pricing for 250 seats
+    - Require current SOC 2 documentation
+    - Decision expected by end of Q3
   reference_email: |
-    Subject: Request for proposal — customer portal redesign
+    Dear Sales Team,
 
-    Dear Partner,
+    Please send a proposal covering 250-seat pricing and your SOC 2 documentation. We aim to decide by end of Q3.
 
-    We are planning a customer portal redesign with a budget in the $40k–$60k range and would
-    appreciate a detailed proposal covering pricing and timeline. Could you send it to us by the
-    end of the month?
+    Thank you,
+    J. Okafor
 
-    Thank you for your time.
-
-    Sincerely,
-    Morgan
-
-- name: cold_outreach
-  intent: Introduce our analytics product to a prospective customer
-  tone: casual
+- name: decline_vendor
+  intent: Decline a vendor after their pitch
+  tone: Empathetic
   key_facts:
-    - Product is a no-code analytics dashboard
-    - Saves teams ~5 hours per week on reporting
-    - Free 30-day trial available
+    - Chose another provider this cycle
+    - Genuinely impressed by their team and demo
+    - Open to revisiting next year
   reference_email: |
-    Subject: A faster way to handle your weekly reporting
+    Hi David,
 
-    Hi Taylor,
+    Your team and demo were excellent, and this was a close call. For this cycle we've chosen another provider, but I'd love to reconnect next year.
 
-    I'll keep this short — we built a no-code analytics dashboard that's saving teams around five
-    hours a week on reporting. No setup headaches, and there's a free 30-day trial if you'd like
-    to kick the tires.
+    Thank you,
+    Sam
+
+- name: chase_overdue_invoice
+  intent: Chase an overdue invoice
+  tone: Urgent
+  key_facts:
+    - Invoice #4471 is 21 days overdue
+    - Amount due is $12,400
+    - Services pause if unpaid by Friday
+  reference_email: |
+    Hi,
+
+    Invoice #4471 ($12,400) is 21 days overdue. Please settle it by Friday to avoid a pause in services. Let me know if it's already underway.
+
+    Thanks,
+    Priya
+
+- name: networking_intro
+  intent: Networking intro after a meetup
+  tone: Casual
+  key_facts:
+    - Met briefly at the SaaS meetup
+    - Both work in fintech onboarding
+    - Want to grab coffee next week
+  reference_email: |
+    Hey Jordan,
+
+    Great meeting you at the meetup! Since we're both in fintech onboarding, want to grab coffee next week? Tue or Thu works for me.
 
     Cheers,
     Riley
 
-- name: payment_reminder
-  intent: Remind a client about an overdue invoice
-  tone: urgent
+- name: request_extension
+  intent: Request a deadline extension
+  tone: Empathetic
   key_facts:
-    - Invoice #2207 is 15 days overdue
-    - Amount due is $3,200
-    - Late fee applies after 30 days
+    - Need 3 extra days on the deliverable
+    - A key contributor was out sick
+    - Final draft by Thursday
   reference_email: |
-    Subject: Action needed — invoice #2207 is now overdue
+    Hi Lena,
 
-    Hello,
+    With a key contributor out sick, we're a little behind. Could we take three extra days? We'll deliver the final draft by Thursday. Thanks for understanding.
 
-    Our records show invoice #2207 for $3,200 is now 15 days overdue. To avoid the late fee that
-    applies after 30 days, please arrange payment as soon as possible.
+    Best,
+    Marcus
 
-    Thank you for your prompt attention.
-
-    Regards,
-    Accounts Receivable
-
-- name: apology_outage
-  intent: Apologize to customers for a service outage
-  tone: empathetic
+- name: welcome_new_hire
+  intent: Welcome a new hire before day one
+  tone: Warm
   key_facts:
-    - Outage lasted 2 hours on Wednesday morning
-    - Caused by a database failover issue
-    - Service is fully restored and a fix is deployed
+    - Start date is Monday the 5th
+    - Setup with IT at 9:30am
+    - Buddy is Elena from design
   reference_email: |
-    Subject: We're sorry about Wednesday's disruption
+    Hi Chris,
 
-    Hi there,
-
-    We know you count on us, so we're sorry: on Wednesday morning a database failover issue took
-    our service offline for about two hours. The service is fully restored and we've deployed a fix
-    to prevent it from happening again.
-
-    Thank you for your patience and trust.
+    Welcome aboard! You start Monday the 5th — please meet IT at 9:30am for setup. Elena from design will be your onboarding buddy. See you then!
 
     Warmly,
-    The Operations Team
+    The People Team
 
-- name: internal_update
-  intent: Update the team on quarterly progress
-  tone: casual
+- name: escalate_ticket
+  intent: Escalate a stalled support ticket
+  tone: Urgent
   key_facts:
-    - We hit 112% of the Q2 revenue target
-    - Two new engineers join next week
-    - Team lunch on Friday to celebrate
+    - Ticket #8820 open for 6 days
+    - Production checkout is down
+    - Requesting a call within 2 hours
   reference_email: |
-    Subject: Q2 wrap-up — we crushed it 🎉
+    Hi,
 
-    Hey team,
+    Escalating ticket #8820 (open 6 days) — production checkout is down and customers are affected. I need a call with an engineer within 2 hours. I'm available now.
 
-    Quick update: we closed Q2 at 112% of our revenue target — huge work by everyone. Two new
-    engineers are joining us next week, and to celebrate, lunch is on the company this Friday.
+    Regards,
+    Dana
 
-    See you there!
-    Sam
-
-- name: escalation
-  intent: Escalate an unresolved support ticket to a manager
-  tone: urgent
+- name: thank_renewal
+  intent: Thank a client for renewing
+  tone: Warm
   key_facts:
-    - Ticket #5567 has been open for 8 days
-    - Customer is a key enterprise account
-    - Requesting a response within 24 hours
+    - Renewed for a second year
+    - Upgraded to the growth plan
+    - Dedicated CSM assigned next week
   reference_email: |
-    Subject: Escalation — ticket #5567 open 8 days, enterprise account at risk
+    Hi Tomás,
 
-    Hi Dana,
+    Thank you for renewing for a second year and upgrading to the growth plan! A dedicated CSM will reach out next week. I'm always here if you need anything.
 
-    I'm escalating ticket #5567, which has now been open for eight days. The customer is a key
-    enterprise account, and the delay is putting the relationship at risk. Could your team commit
-    to a response within the next 24 hours?
+    Warm regards,
+    Nadia
 
-    Thanks for prioritizing this.
+- name: schedule_demo
+  intent: Schedule a product demo
+  tone: Concise
+  key_facts:
+    - 30-minute walkthrough
+    - Three slots next Wednesday
+    - Will send a calendar invite on confirmation
+  reference_email: |
+    Hi Priya,
+
+    Let's do a 30-minute demo. I'm open next Wednesday at 10:00, 1:00, or 3:30 — tell me which suits and I'll send an invite.
 
     Best,
-    Chris
-
-- name: thank_you_partner
-  intent: Thank a partner for a successful joint event
-  tone: formal
-  key_facts:
-    - Event drew over 300 attendees
-    - Generated 45 qualified leads
-    - Proposing to co-host again next quarter
-  reference_email: |
-    Subject: Thank you — and let's do it again
-
-    Dear Alex,
-
-    Thank you for an outstanding joint event. With over 300 attendees and 45 qualified leads, it
-    exceeded our expectations on every front. Given the results, we'd love to propose co-hosting
-    again next quarter.
-
-    With appreciation,
-    Pat
-
-- name: schedule_reschedule
-  intent: Reschedule a client call due to a conflict
-  tone: empathetic
-  key_facts:
-    - Original call was set for Thursday at 2pm
-    - A conflict came up on our side
-    - Offering Friday at 11am or Monday at 3pm
-  reference_email: |
-    Subject: Apologies — need to move our Thursday call
-
-    Hi Jamie,
-
-    I'm sorry for the short notice: a conflict came up on our side, so I won't be able to keep our
-    Thursday 2pm call. I'd hate to lose the momentum — would Friday at 11am or Monday at 3pm work
-    better for you?
-
-    Thanks so much for understanding.
-
-    Best,
-    Robin
-
-- name: feature_announcement
-  intent: Announce a new feature to existing users
-  tone: casual
-  key_facts:
-    - New feature is dark mode
-    - Available now in settings
-    - Built in response to user feedback
-  reference_email: |
-    Subject: You asked, we shipped — dark mode is here 🌙
-
-    Hey there,
-
-    Good news: dark mode is live! You asked for it, and it's now available right in your settings.
-    Flip it on whenever your eyes need a break.
-
-    Enjoy,
-    The Product Team
+    Owen

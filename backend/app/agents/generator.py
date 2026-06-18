@@ -1,4 +1,11 @@
-"""Email generator agent built on PydanticAI."""
+"""Email generator agent built on PydanticAI.
+
+A single underlying model is driven by two prompting **strategies** so they can be
+compared head-to-head (the design's "Model A vs Model B"):
+
+* Strategy A (``advanced``)  — role-play + few-shot + chain-of-thought
+* Strategy B (``baseline``)  — zero-shot instruction
+"""
 
 from __future__ import annotations
 
@@ -8,9 +15,10 @@ import time
 from pydantic_ai import Agent
 
 from app.agents.prompts import (
-    SYSTEM_PROMPT,
+    STRATEGY_A,
     build_critique_prompt,
     build_user_prompt,
+    system_prompt_for,
 )
 from app.config import get_settings
 from app.schemas import EmailRequest, GeneratedEmail
@@ -37,39 +45,43 @@ def normalize_model(model: str) -> str:
     return model
 
 
-# Agents are cheap to construct but we cache per-model to avoid rebuilding.
-_AGENT_CACHE: dict[str, Agent[None, GeneratedEmail]] = {}
+# Agents are cheap to construct but we cache per (model, strategy) pair.
+_AGENT_CACHE: dict[tuple[str, str], Agent[None, GeneratedEmail]] = {}
 
 
-def get_generator(model: str) -> Agent[None, GeneratedEmail]:
-    """Return a generator Agent for the given PydanticAI model string."""
+def get_generator(model: str, strategy: str = STRATEGY_A) -> Agent[None, GeneratedEmail]:
+    """Return a generator Agent for the given model + prompting strategy."""
     _ensure_provider_keys()
-    if model not in _AGENT_CACHE:
-        _AGENT_CACHE[model] = Agent(
+    key = (model, strategy)
+    if key not in _AGENT_CACHE:
+        _AGENT_CACHE[key] = Agent(
             normalize_model(model),
             output_type=GeneratedEmail,
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=system_prompt_for(strategy),
         )
-    return _AGENT_CACHE[model]
+    return _AGENT_CACHE[key]
 
 
 async def generate_email(
     req: EmailRequest,
-    model: str,
+    model: str | None = None,
     *,
+    strategy: str = STRATEGY_A,
     self_critique: bool = False,
 ) -> tuple[GeneratedEmail, float]:
-    """Generate an email. Returns (email, latency_seconds).
+    """Generate an email with the given prompting strategy.
 
-    With ``self_critique=True`` the agent runs a second revision pass (Strategy D).
+    Returns ``(email, latency_seconds)``. ``self_critique`` adds a revision pass
+    (advanced strategy only). ``model`` defaults to the configured generation model.
     """
-    agent = get_generator(model)
+    model = model or get_settings().generation_model
+    agent = get_generator(model, strategy)
     start = time.perf_counter()
 
-    result = await agent.run(build_user_prompt(req))
+    result = await agent.run(build_user_prompt(req, strategy))
     email = result.output
 
-    if self_critique:
+    if self_critique and strategy == STRATEGY_A:
         revised = await agent.run(
             build_critique_prompt(req),
             message_history=result.all_messages(),

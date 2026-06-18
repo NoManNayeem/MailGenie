@@ -4,36 +4,37 @@ export interface GeneratedEmail {
   call_to_action: string;
 }
 
-export interface FactFidelityResult {
+export interface Scenario {
+  name: string;
+  intent: string;
+  tone: string;
+  key_facts: string[];
+  reference_email: string;
+}
+
+export interface FactRecallResult {
   score: number;
+  covered_facts: string[];
   missing_facts: string[];
-  hallucinated_facts: string[];
   reasoning: string;
 }
 
-export interface ToneAlignmentResult {
+export interface ToneAccuracyResult {
   score: number;
   detected_tone: string;
   reasoning: string;
 }
 
-export interface ProfessionalismResult {
+export interface ConcisenessResult {
   score: number;
-  issues: string[];
-  reasoning: string;
-}
-
-export interface DeterministicQualityResult {
-  score: number;
-  checks_passed: string[];
-  checks_failed: string[];
+  word_count: number;
+  notes: string[];
 }
 
 export interface MetricBreakdown {
-  fact_fidelity: FactFidelityResult;
-  tone_alignment: ToneAlignmentResult;
-  professionalism: ProfessionalismResult;
-  deterministic_quality: DeterministicQualityResult;
+  fact_recall: FactRecallResult;
+  tone_accuracy: ToneAccuracyResult;
+  conciseness: ConcisenessResult;
 }
 
 export interface EvaluationSummary {
@@ -45,38 +46,57 @@ export interface EvaluationSummary {
 
 export interface EvaluationResult {
   scenario_name: string;
-  model: string;
+  strategy: string;
   email: GeneratedEmail;
   metrics: MetricBreakdown;
   summary: EvaluationSummary;
   latency_seconds: number;
 }
 
-export interface ModelAverages {
-  FFS: number;
-  TAS: number;
-  PCS: number;
-  DQS: number;
-  Overall: number;
-  AvgLatency: number;
-}
-
 export interface MetricDefinition {
-  weight: string;
-  type: string;
+  tag: string;
+  name: string;
+  focus: string;
+  method: string;
   logic: string;
 }
 
+export interface StrategyAverages {
+  fact_recall: number;
+  tone_accuracy: number;
+  conciseness: number;
+  overall: number;
+  avg_latency: number;
+}
+
+export interface ModelInfo {
+  provider: string;
+  model: string;
+  display: string;
+}
+
 export interface Report {
-  metric_definitions: Record<string, MetricDefinition>;
+  metric_definitions: MetricDefinition[];
   weights: Record<string, number>;
-  model_averages: Record<string, ModelAverages>;
+  strategy_labels: Record<string, string>;
+  generation_model_info?: ModelInfo;
+  judge_model_info?: ModelInfo;
+  strategy_averages: Record<string, StrategyAverages>;
   results: EvaluationResult[];
 }
 
 export interface AppConfig {
+  generation_model: string;
   judge_model: string;
-  candidate_models: string[];
+  generation_model_info?: ModelInfo;
+  judge_model_info?: ModelInfo;
+  strategy_labels: Record<string, string>;
   weights: Record<string, number>;
-  metric_definitions: Record<string, MetricDefinition>;
+  metric_definitions: MetricDefinition[];
+}
+
+export interface PromptPreview {
+  strategy: string;
+  system_prompt: string;
+  user_prompt: string;
 }

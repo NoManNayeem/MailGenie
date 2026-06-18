@@ -3,22 +3,24 @@
 > **An Agentic Email Generation & Evaluation Platform.**
 
 MailGenie turns an `Intent + Key Facts + Tone` into a polished, professional email — then scores
-every email with four custom metrics (three LLM-as-judge + one deterministic), benchmarks two
-LLMs across two providers on the same 10-scenario dataset, and renders the whole story in a clean
-Next.js dashboard.
+every email with three custom metrics and benchmarks two **prompting strategies** head-to-head on
+the same 10-scenario dataset: **Model A** (an advanced role-play + few-shot + chain-of-thought
+prompt) versus **Model B** (a zero-shot baseline). It renders the whole story in a clean,
+two-page Next.js app.
 
 Built with the latest stable stack as of **June 2026**:
-**PydanticAI 1.107 · pydantic-evals · FastAPI · Next.js 16.2 · React 19.2 · shadcn (Tailwind v4).**
+**PydanticAI 1.107 · pydantic-evals · FastAPI · Next.js 16.2 · React 19.2 · Tailwind v4.**
 
 ---
 
 ## Table of contents
 
 - [Highlights](#highlights)
+- [The two pages](#the-two-pages)
 - [System architecture](#system-architecture)
 - [How an evaluation flows](#how-an-evaluation-flows)
 - [The custom metrics](#the-custom-metrics)
-- [Prompting strategy](#prompting-strategy)
+- [Prompting strategies (A vs B)](#prompting-strategies-a-vs-b)
 - [Models & providers](#models--providers)
 - [Project structure](#project-structure)
 - [Quick start (Docker)](#quick-start-docker)
@@ -34,11 +36,32 @@ Built with the latest stable stack as of **June 2026**:
 ## Highlights
 
 - 🧠 **Structured generation** — a PydanticAI agent emits a typed `GeneratedEmail{subject, body, call_to_action}`, never free text to parse.
-- 📐 **Four custom metrics** — Fact Fidelity, Tone Alignment, Professional Communication (LLM judges) + Deterministic Quality (pure Python), blended into a weighted Overall score.
-- ⚖️ **Cross-provider benchmark** — OpenAI vs Groq on the same 10 scenarios, same judge, same metrics.
-- 📊 **Live dashboard** — generate-and-score form, leaderboard + chart, expandable per-scenario judge reasoning, and an auto-written comparative analysis.
+- 📐 **Three custom metrics** — Fact Recall (automated semantic match), Tone Accuracy (LLM-as-judge), and Conciseness & Clarity (script + readability), averaged into an Overall score.
+- ⚖️ **Strategy benchmark** — the advanced prompt (Model A) vs a zero-shot baseline (Model B) on the same 10 scenarios, same metrics, isolating the *prompt* as the variable under test.
+- 🎨 **Polished two-page UI** — a **Compose** page (scenario picker, tone chips, live Email/Prompt/Reference tabs) and an **Evaluation** page (metric cards, winner callout, A/B scorecards, raw-score table, analysis) with purple accent, Plus Jakarta Sans + Inter, and smooth animations.
 - 📦 **Reproducible reports** — `results.csv`, `results.json`, and `analysis.md` written on every benchmark run.
 - 🐳 **One command up** — `docker compose up --build`.
+
+---
+
+## The two pages
+
+```mermaid
+flowchart LR
+    subgraph Compose
+        sc["Pick scenario"] --> tone["Adjust tone"] --> gen["Generate email"]
+        gen --> views["Email · Prompt · Reference tabs"]
+    end
+    subgraph Evaluation
+        defs["Metric definitions"] --> win["Winner callout"]
+        win --> cards["A vs B scorecards"] --> tbl["Raw-score table"] --> an["Comparative analysis"]
+    end
+```
+
+- **Compose** — generate a send-ready email from a scenario; inspect the exact prompt and the human reference.
+- **Evaluation** — compare Model A vs Model B across the 10 scenarios on the three metrics.
+
+See **[User_Manual.md](User_Manual.md)** for a component-by-component walkthrough.
 
 ---
 
@@ -48,46 +71,43 @@ Built with the latest stable stack as of **June 2026**:
 flowchart TB
     user([User / Browser])
 
-    subgraph FE["Frontend — Next.js 16 + shadcn"]
-        form["Generate form"]
-        board["Leaderboard + chart"]
-        scen["Scenario results<br/>(expandable judge reasoning)"]
-        ana["Comparative analysis"]
+    subgraph FE["Frontend — Next.js 16"]
+        compose["Compose page"]
+        evalp["Evaluation page"]
     end
 
     subgraph BE["Backend — FastAPI + PydanticAI"]
-        gen["Email Generator Agent"]
-        subgraph JUDGES["Evaluation"]
-            ffs["Fact Fidelity judge (40%)"]
-            tas["Tone Alignment judge (30%)"]
-            pcs["Professional Comm judge (20%)"]
-            dqs["Deterministic checks (10%)"]
+        gen["Generator Agent<br/>(strategy A or B)"]
+        subgraph METRICS["Evaluation metrics"]
+            fr["Fact Recall<br/>(LLM semantic match)"]
+            ta["Tone Accuracy<br/>(LLM-as-judge)"]
+            cc["Conciseness & Clarity<br/>(script + readability)"]
         end
-        agg["Aggregator → weighted Overall"]
+        agg["Aggregator → Overall (mean)"]
         bench["Benchmark runner"]
         reports[("results.csv<br/>results.json<br/>analysis.md")]
     end
 
     subgraph LLM["LLM Providers"]
-        openai["OpenAI<br/>gpt-5.4 · judge gpt-5.5"]
+        openai["OpenAI<br/>gen gpt-5.4 · judge gpt-5.5"]
         groq["Groq<br/>openai/gpt-oss-120b"]
     end
 
     user --> FE
-    FE -- "server-side fetch<br/>(API_INTERNAL_URL, no CORS)" --> BE
-    gen --> ffs & tas & pcs & dqs
-    ffs & tas & pcs & dqs --> agg
+    FE -- "server-side fetch / actions<br/>(API_INTERNAL_URL, no CORS)" --> BE
+    gen --> fr & ta & cc
+    fr & ta & cc --> agg
     bench --> gen
     agg --> bench
     bench --> reports
-    gen -. calls .-> openai & groq
-    ffs & tas & pcs -. judge calls .-> openai
+    gen -. calls .-> openai
+    fr & ta -. judge calls .-> openai
 ```
 
 **Why this shape?** The frontend talks to the backend **server-side** (React Server Components +
 Server Actions), so the backend URL stays private and there's **no browser CORS** to manage. The
-backend is a thin FastAPI layer over PydanticAI agents; evaluation is a fan-out of independent
-judges that the aggregator blends into one score.
+backend is a thin FastAPI layer over PydanticAI agents; evaluation is a small fan-out of metrics
+the aggregator averages into one score.
 
 ---
 
@@ -96,29 +116,29 @@ judges that the aggregator blends into one score.
 ```mermaid
 sequenceDiagram
     autonumber
-    participant U as User (form)
+    participant U as User
     participant API as FastAPI
-    participant G as Generator Agent
-    participant J as Judges (FFS/TAS/PCS)
-    participant D as Deterministic (DQS)
+    participant G as Generator (strategy A/B)
+    participant J as LLM metrics (Recall, Tone)
+    participant S as Script metric (Concise)
     participant A as Aggregator
 
-    U->>API: POST /evaluate {intent, key_facts, tone, model}
-    API->>G: generate(prompt)  %% Role + Few-Shot + Structured Output
+    U->>API: POST /evaluate {intent, key_facts, tone, strategy}
+    API->>G: generate(prompt for strategy)
     G-->>API: GeneratedEmail{subject, body, cta}
-    par LLM judges (concurrent)
-        API->>J: score email vs facts/tone/quality
-        J-->>API: FFS, TAS, PCS (+ reasoning)
-    and Deterministic
-        API->>D: structural & readability checks
-        D-->>API: DQS (+ passed/failed)
+    par LLM metrics (concurrent)
+        API->>J: Fact Recall + Tone Accuracy
+        J-->>API: scores (+ detected tone, covered/missing facts)
+    and Script metric
+        API->>S: length band + filler + readability
+        S-->>API: Conciseness score
     end
     API->>A: combine
-    A-->>API: Overall = .40·FFS + .30·TAS + .20·PCS + .10·DQS
+    A-->>API: Overall = mean(Recall, Tone, Concise)
     API-->>U: EvaluationResult {email, metrics, summary}
 ```
 
-The **benchmark** repeats this for every `(model × scenario)` pair (with a concurrency cap to
+The **benchmark** repeats this for every `(strategy × scenario)` pair (with a concurrency cap to
 respect provider rate limits), then writes the three report files and the comparative analysis.
 
 ---
@@ -127,64 +147,61 @@ respect provider rate limits), then writes the three report files and the compar
 
 ```mermaid
 flowchart LR
-    email["Generated email"] --> FFS & TAS & PCS & DQS
-    FFS["Fact Fidelity<br/>40% · LLM judge"] --> O((Overall))
-    TAS["Tone Alignment<br/>30% · LLM judge"] --> O
-    PCS["Professional Comm<br/>20% · LLM judge"] --> O
-    DQS["Deterministic Quality<br/>10% · Python"] --> O
+    email["Generated email"] --> FR & TA & CC
+    FR["01 · Fact Recall<br/>automated semantic match"] --> O((Overall<br/>mean))
+    TA["02 · Tone Accuracy<br/>LLM-as-judge"] --> O
+    CC["03 · Conciseness & Clarity<br/>script + readability"] --> O
 ```
 
-| Metric | Weight | Type | What it measures | Output detail |
+| # | Metric | Method | What it measures | Output detail |
 | --- | --- | --- | --- | --- |
-| **Fact Fidelity (FFS)** | 40% | LLM judge | Every key fact present & accurate; no hallucinations | `missing_facts`, `hallucinated_facts`, reasoning |
-| **Tone Alignment (TAS)** | 30% | LLM judge | Match to requested tone (word choice, formality, emotion) | `detected_tone`, reasoning |
-| **Professional Communication (PCS)** | 20% | LLM judge | Greeting/closing, structure, grammar, CTA effectiveness | `issues[]`, reasoning |
-| **Deterministic Quality (DQS)** | 10% | Python (no LLM) | Subject/CTA present, length bounds, greeting/closing, Flesch readability ≥ 40 | `checks_passed`, `checks_failed` |
+| 01 | **Fact Recall** | Automated · semantic match | Share of required key facts present in the output (paraphrase OK; changed number/date is not) | `covered_facts`, `missing_facts`, reasoning |
+| 02 | **Tone Accuracy** | LLM-as-judge | How faithfully the register matches the requested tone (1–5 → 0–100) | `detected_tone`, reasoning |
+| 03 | **Conciseness & Clarity** | Script + readability | Penalizes filler and length drift vs an ideal band; rewards readable prose | `word_count`, `notes` |
 
-`Overall = 0.40·FFS + 0.30·TAS + 0.20·PCS + 0.10·DQS`
+`Overall = mean(Fact Recall, Tone Accuracy, Conciseness & Clarity)`
 
-Each LLM dimension is judged **separately** (more reliable than one mega-rubric), and DQS runs
-with **no LLM** so part of the score is fully objective and free.
+Two metrics use an LLM judge; one is pure Python (no LLM), so part of the score is fully
+objective, reproducible, and free.
 
 ---
 
-## Prompting strategy
+## Prompting strategies (A vs B)
 
-The generator uses an **advanced, layered prompt** — *Role + Few-Shot + Structured Output*, with
-an optional *Self-Critique* revision pass:
+The benchmark isolates the **prompt strategy** as the variable — both run on the same model.
 
 ```mermaid
 flowchart LR
-    R["1 Role<br/>expert comms persona"] --> F["2 Few-Shot<br/>2 ideal examples"]
-    F --> S["3 Structured Output<br/>typed GeneratedEmail"]
-    S --> C{"Self-critique?<br/>(optional)"}
-    C -- yes --> Rev["Critique vs rubric → revise"]
-    C -- no --> Out["Final email"]
-    Rev --> Out
+    subgraph A["Model A — MailGenie (advanced)"]
+        R["Role-play persona"] --> RS["Chain-of-Thought<br/>reasoning steps"] --> FS["Few-shot example"] --> TASK_A["Task (intent/facts/tone)"]
+    end
+    subgraph B["Model B — Baseline"]
+        TASK_B["Zero-shot instruction"]
+    end
 ```
 
-| Layer | Technique | Purpose |
+| Strategy | Prompt | Purpose |
 | --- | --- | --- |
-| Role | Expert email-writing persona | Sets the quality bar and voice |
-| Few-Shot | Two curated input→email exemplars | Anchors format and tone fidelity |
-| Structured Output | Pydantic schema enforced by PydanticAI | Guarantees parseable subject/body/CTA |
-| Self-Critique *(optional)* | Generate → critique → revise | Lifts fact recall & professionalism |
+| **A — Advanced** | Role-play + Few-shot + Chain-of-Thought | The documented advanced technique; the recommended production prompt |
+| **B — Baseline** | Plain zero-shot instruction | A control to measure the advanced prompt's lift |
 
-The full template lives in [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py).
+The full templates live in [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py). The
+**Compose → Prompt** tab renders the exact advanced prompt with your inputs filled in.
 
 ---
 
 ## Models & providers
 
-| Role | Model | Provider |
-| --- | --- | --- |
-| **Judge** | `gpt-5.5` | OpenAI |
-| **Candidate A** | `gpt-5.4` | OpenAI |
-| **Candidate B** | `openai/gpt-oss-120b` | Groq |
+Both strategies run on a single **generation model** so the comparison measures the prompt, not
+the model. A separate, stronger model serves as the **judge** for the Tone Accuracy metric.
 
-Candidates deliberately **exclude the judge's exact model** to limit LLM-as-judge
-self-preference bias, and every dimension is scored independently. Adding more models is a
-one-line change — pass `--models …` to the CLI or a JSON body to `POST /benchmark`.
+| Role | Default model | Provider |
+| --- | --- | --- |
+| **Generation** (A & B) | `gpt-5.4` | OpenAI |
+| **Judge** (Tone Accuracy) | `gpt-5.5` | OpenAI |
+
+Any PydanticAI-supported model works — e.g. `groq:openai/gpt-oss-120b` for fast, low-cost runs.
+Set `GENERATION_MODEL` / `JUDGE_MODEL` in `.env`.
 
 ---
 
@@ -194,8 +211,8 @@ one-line change — pass `--models …` to the CLI or a JSON body to `POST /benc
 MailGenie/
 ├── backend/                      FastAPI + PydanticAI + pydantic-evals (uv, Python 3.12)
 │   ├── app/
-│   │   ├── agents/               generator.py + prompts.py (prompting strategy)
-│   │   ├── evals/                judges.py (FFS/TAS/PCS) · deterministic.py (DQS) · aggregator.py
+│   │   ├── agents/               generator.py + prompts.py (strategy A vs B)
+│   │   ├── evals/                metrics.py (Recall/Tone/Concise) · aggregator.py
 │   │   ├── data/                 scenarios.yaml — 10 scenarios + human reference emails
 │   │   ├── reports/              generated results.csv / results.json / analysis.md
 │   │   ├── benchmark.py          benchmark runner + report writers
@@ -206,9 +223,10 @@ MailGenie/
 │   │   └── main.py               FastAPI routes
 │   ├── pyproject.toml            uv-managed deps
 │   └── Dockerfile
-├── frontend/                     Next.js 16 + shadcn dashboard
-│   ├── app/                      layout · page · server actions · globals.css
-│   ├── components/               leaderboard · scenario-results · generate-form · ui/*
+├── frontend/                     Next.js 16 app
+│   ├── app/                      layout · page · server actions · globals.css (design tokens)
+│   ├── components/               app-shell · compose · evaluation · icons
+│   ├── public/fonts/             Plus Jakarta Sans (bundled)
 │   ├── lib/                      api client · types · utils
 │   └── Dockerfile
 ├── docker-compose.yml
@@ -222,20 +240,20 @@ MailGenie/
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env          # then add your OPENAI_API_KEY and GROQ_API_KEY
+cp .env.example .env          # then add your OPENAI_API_KEY (and GROQ_API_KEY if used)
 docker compose up --build
 ```
 
 - **Frontend** → http://localhost:3000
 - **Backend API docs** → http://localhost:8000/docs
 
-Populate the dashboard with a benchmark run (one-time, ~1–2 min):
+Populate the Evaluation page with a benchmark run (one-time, ~1–2 min):
 
 ```bash
 curl -X POST http://localhost:8000/benchmark
 ```
 
-Then refresh the frontend — the leaderboard, scenario results, and analysis appear.
+Then reload the frontend and open **Evaluation**.
 
 ```mermaid
 flowchart LR
@@ -275,11 +293,12 @@ For local dev, point the frontend at the local backend:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/health` | Liveness probe |
-| `GET` | `/config` | Models, weights, metric definitions |
+| `GET` | `/config` | Models, weights, metric definitions, strategy labels |
 | `GET` | `/scenarios` | The 10 scenarios + reference emails |
-| `POST` | `/generate?model=` | Generate one email |
-| `POST` | `/evaluate` | Generate **and** score one email (all 4 metrics) |
-| `POST` | `/benchmark` | Run all models × scenarios; write reports |
+| `POST` | `/generate?strategy=` | Generate one email (`strategy` = `advanced` or `baseline`) |
+| `POST` | `/prompt-preview?strategy=` | Return the exact system + user prompt for the inputs |
+| `POST` | `/evaluate` | Generate **and** score one email (all 3 metrics) |
+| `POST` | `/benchmark` | Run both strategies × all scenarios; write reports |
 | `GET` | `/report` | Latest `results.json` |
 | `GET` | `/report/analysis` | Comparative analysis markdown |
 
@@ -293,11 +312,11 @@ curl -X POST http://localhost:8000/evaluate \
   -H "Content-Type: application/json" \
   -d '{
     "request": {
-      "intent": "Follow up after a product demo",
-      "key_facts": ["Demo was on Tuesday", "They asked about SSO support", "Offer a 14-day trial"],
-      "tone": "formal"
+      "intent": "Chase an overdue invoice",
+      "key_facts": ["Invoice #4471 is 21 days overdue", "Amount due is $12,400", "Services pause if unpaid by Friday"],
+      "tone": "Urgent"
     },
-    "model": "openai:gpt-5.4"
+    "strategy": "advanced"
   }'
 ```
 </details>
@@ -310,8 +329,8 @@ Every benchmark run writes to `backend/app/reports/`:
 
 | File | Contents |
 | --- | --- |
-| **`results.csv`** | Raw per-scenario scores (FFS/TAS/PCS/DQS/Overall + latency) for all 10 scenarios × both models |
-| **`results.json`** | Full structured detail incl. judge reasoning, missing/hallucinated facts, metric definitions, and per-model averages |
+| **`results.csv`** | Raw per-scenario scores (Fact Recall / Tone Accuracy / Conciseness / Overall + latency) for all 10 scenarios × both strategies |
+| **`results.json`** | Full structured detail incl. judge reasoning, covered/missing facts, metric definitions, strategy labels, and per-strategy averages |
 | **`analysis.md`** | One-page comparative analysis: winner, the lower performer's biggest failure mode, and the production recommendation justified by metric data |
 
 ---
@@ -322,11 +341,10 @@ All configuration is via `.env` (see [`.env.example`](.env.example)):
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | — | Required for Candidate A + the judge |
-| `GROQ_API_KEY` | — | Required for Candidate B |
-| `JUDGE_MODEL` | `openai:gpt-5.5` | LLM-as-judge model |
-| `MODEL_A` | `openai:gpt-5.4` | Candidate A |
-| `MODEL_B` | `groq:openai/gpt-oss-120b` | Candidate B |
+| `OPENAI_API_KEY` | — | Required for generation + the judge |
+| `GROQ_API_KEY` | — | Required only if a Groq model is configured |
+| `GENERATION_MODEL` | `openai:gpt-5.4` | Model both strategies (A & B) generate with |
+| `JUDGE_MODEL` | `openai:gpt-5.5` | LLM-as-judge for Tone Accuracy |
 | `BACKEND_PORT` | `8000` | FastAPI port |
 | `CORS_ORIGINS` | `http://localhost:3000` | Allowed browser origins |
 | `FRONTEND_PORT` | `3000` | Next.js port |
@@ -337,23 +355,25 @@ All configuration is via `.env` (see [`.env.example`](.env.example)):
 
 ## Design notes & rationale
 
+- **Prompt is the variable.** Both A and B run on the same model, so score gaps reflect the
+  prompting strategy — exactly what the comparison is meant to isolate.
 - **PydanticAI + pydantic-evals, nothing heavier.** Structured output, multi-provider, and
-  LLM-as-judge all come from one coherent toolset — no orchestration framework needed for a
-  generate-then-score pipeline.
+  LLM-as-judge come from one coherent toolset — no orchestration framework needed.
 - **Server-side data fetching.** Read-heavy views use React Server Components fetching FastAPI
-  directly; the interactive form uses a Server Action. The backend URL never reaches the browser
-  and there's no CORS to configure.
-- **Judge-bias mitigation.** The judge model is excluded from the candidate set, and each quality
-  dimension is judged separately with written reasoning, reducing self-preference and halo effects.
-- **Part-objective scoring.** DQS is pure Python, so 10% of the Overall is deterministic,
-  reproducible, and free — a useful fast-fail gate before the paid LLM judges.
-- **Rate-limit safety.** The benchmark caps concurrent `(scenario × model)` pipelines so large
+  directly; Compose uses Server Actions. The backend URL never reaches the browser, and there's no
+  CORS to configure.
+- **Part-objective scoring.** Conciseness & Clarity is pure Python, so one third of the Overall is
+  deterministic, reproducible, and free.
+- **GPT-5 judge handling.** GPT-5-class models only accept the default temperature; the judge
+  omits the temperature setting for them automatically.
+- **Rate-limit safety.** The benchmark caps concurrent `(scenario × strategy)` pipelines so large
   runs don't trip provider limits.
 
 ---
 
 ## Further reading
 
-- **[User_Manual.md](User_Manual.md)** — how to use the app from the browser, screen by screen.
-- **Backend deep-dive** — [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py) (prompting),
+- **[User_Manual.md](User_Manual.md)** — how to use the app from the browser, page by page.
+- **Backend deep-dive** — [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py) (strategies),
   [`backend/app/evals/`](backend/app/evals/) (metrics), [`backend/app/benchmark.py`](backend/app/benchmark.py) (runner + reports).
+```

@@ -1,8 +1,8 @@
 """Command-line entry point for running the benchmark and writing reports.
 
 Usage:
-    uv run python -m app.cli benchmark            # run all configured models
-    uv run python -m app.cli benchmark --models openai:gpt-5.4 groq:openai/gpt-oss-120b
+    uv run python -m app.cli benchmark                       # both strategies (A vs B)
+    uv run python -m app.cli benchmark --strategies advanced baseline
 """
 
 from __future__ import annotations
@@ -19,18 +19,18 @@ def main() -> None:
 
     bench = sub.add_parser("benchmark", help="Run the full benchmark and write reports")
     bench.add_argument(
-        "--models",
+        "--strategies",
         nargs="+",
         default=None,
-        help="PydanticAI model strings; defaults to MODEL_A and MODEL_B from config",
+        help="Prompting strategies to compare; defaults to advanced + baseline",
     )
 
     args = parser.parse_args()
 
     if args.command == "benchmark":
-        results = asyncio.run(run_benchmark(args.models))
+        results = asyncio.run(run_benchmark(args.strategies))
         paths = write_reports(results)
-        print(f"Evaluated {len(results)} (scenario × model) pairs.")
+        print(f"Evaluated {len(results)} (scenario × strategy) pairs.")
         for kind, path in paths.items():
             print(f"  {kind:9} -> {path}")
 

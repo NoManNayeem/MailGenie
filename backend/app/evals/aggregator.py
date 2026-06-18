@@ -1,14 +1,17 @@
-"""Run all four metrics on one email and aggregate into a weighted overall score."""
+"""Run all three metrics on one email and aggregate into an overall score.
+
+Overall = equal-weighted mean of Fact Recall, Tone Accuracy, and Conciseness & Clarity
+(matching the design's scorecard, where Overall is the average of the three metric bars).
+"""
 
 from __future__ import annotations
 
 import asyncio
 
-from app.evals.deterministic import evaluate_deterministic
-from app.evals.judges import (
-    judge_fact_fidelity,
-    judge_professionalism,
-    judge_tone_alignment,
+from app.evals.metrics import (
+    measure_conciseness,
+    measure_fact_recall,
+    measure_tone_accuracy,
 )
 from app.schemas import (
     EmailRequest,
@@ -17,72 +20,53 @@ from app.schemas import (
     MetricBreakdown,
 )
 
-# Metric weights (see PRD §8). Must sum to 1.0.
+# Equal weights across the three custom metrics.
 WEIGHTS = {
-    "fact_fidelity": 0.40,
-    "tone_alignment": 0.30,
-    "professionalism": 0.20,
-    "deterministic_quality": 0.10,
+    "fact_recall": 1 / 3,
+    "tone_accuracy": 1 / 3,
+    "conciseness": 1 / 3,
 }
 
 
 async def evaluate_email(
     req: EmailRequest,
     email: GeneratedEmail,
-    reference: str | None = None,
+    reference: str | None = None,  # accepted for API symmetry; not required by metrics
 ) -> tuple[MetricBreakdown, EvaluationSummary]:
-    """Evaluate one email with all metrics; the three LLM judges run concurrently."""
-    ffs, tas, pcs = await asyncio.gather(
-        judge_fact_fidelity(req, email, reference),
-        judge_tone_alignment(req, email, reference),
-        judge_professionalism(req, email, reference),
+    """Evaluate one email with all three metrics; the two LLM metrics run concurrently."""
+    fact, tone = await asyncio.gather(
+        measure_fact_recall(req, email),
+        measure_tone_accuracy(req, email),
     )
-    dqs = evaluate_deterministic(email)
+    concise = measure_conciseness(email)
 
     breakdown = MetricBreakdown(
-        fact_fidelity=ffs,
-        tone_alignment=tas,
-        professionalism=pcs,
-        deterministic_quality=dqs,
+        fact_recall=fact,
+        tone_accuracy=tone,
+        conciseness=concise,
     )
-    summary = _summarize(breakdown)
-    return breakdown, summary
+    return breakdown, _summarize(breakdown)
 
 
 def _summarize(b: MetricBreakdown) -> EvaluationSummary:
     overall = round(
-        WEIGHTS["fact_fidelity"] * b.fact_fidelity.score
-        + WEIGHTS["tone_alignment"] * b.tone_alignment.score
-        + WEIGHTS["professionalism"] * b.professionalism.score
-        + WEIGHTS["deterministic_quality"] * b.deterministic_quality.score,
+        (b.fact_recall.score + b.tone_accuracy.score + b.conciseness.score) / 3,
         1,
     )
 
-    strengths: list[str] = []
-    weaknesses: list[str] = []
-
     scored = {
-        "fact fidelity": b.fact_fidelity.score,
-        "tone alignment": b.tone_alignment.score,
-        "professional communication": b.professionalism.score,
-        "deterministic quality": b.deterministic_quality.score,
+        "fact recall": b.fact_recall.score,
+        "tone accuracy": b.tone_accuracy.score,
+        "conciseness & clarity": b.conciseness.score,
     }
-    for label, score in scored.items():
-        if score >= 85:
-            strengths.append(f"Strong {label} ({score:.0f})")
-        elif score < 70:
-            weaknesses.append(f"Weak {label} ({score:.0f})")
+    strengths = [f"Strong {k} ({v:.0f})" for k, v in scored.items() if v >= 85]
+    weaknesses = [f"Weak {k} ({v:.0f})" for k, v in scored.items() if v < 70]
 
-    if b.fact_fidelity.missing_facts:
-        weaknesses.append("Missing facts: " + ", ".join(b.fact_fidelity.missing_facts))
-    if b.fact_fidelity.hallucinated_facts:
-        weaknesses.append("Hallucinations: " + ", ".join(b.fact_fidelity.hallucinated_facts))
-    weaknesses.extend(f"Issue: {i}" for i in b.professionalism.issues[:3])
-    if b.deterministic_quality.checks_failed:
-        weaknesses.append("Failed checks: " + ", ".join(b.deterministic_quality.checks_failed))
+    if b.fact_recall.missing_facts:
+        weaknesses.append("Missing facts: " + ", ".join(b.fact_recall.missing_facts))
 
     if overall >= 85:
-        rec = "Production-ready"
+        rec = "Send-ready"
     elif overall >= 70:
         rec = "Acceptable with minor edits"
     else:

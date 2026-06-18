@@ -1,5 +1,12 @@
 import "server-only";
-import type { AppConfig, EvaluationResult, GeneratedEmail, Report } from "./types";
+import type {
+  AppConfig,
+  EvaluationResult,
+  GeneratedEmail,
+  PromptPreview,
+  Report,
+  Scenario,
+} from "./types";
 
 // Server-side base URL (compose network). Falls back to localhost for local dev.
 const API_BASE = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
@@ -21,11 +28,15 @@ export function getConfig() {
   return api<AppConfig>("/config");
 }
 
+export function getScenarios() {
+  return api<Scenario[]>("/scenarios");
+}
+
 export async function getReport(): Promise<Report | null> {
   try {
     return await api<Report>("/report");
   } catch {
-    return null; // no benchmark run yet
+    return null;
   }
 }
 
@@ -42,15 +53,24 @@ export interface GenerateInput {
   intent: string;
   key_facts: string[];
   tone: string;
-  model?: string;
+  strategy?: string;
 }
 
 export function generateEmail(
   input: GenerateInput,
-): Promise<{ email: GeneratedEmail; model: string; latency_seconds: number }> {
-  const { model, ...body } = input;
-  const qs = model ? `?model=${encodeURIComponent(model)}` : "";
+): Promise<{ email: GeneratedEmail; strategy: string; latency_seconds: number }> {
+  const { strategy, ...body } = input;
+  const qs = strategy ? `?strategy=${encodeURIComponent(strategy)}` : "";
   return api(`/generate${qs}`, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function promptPreview(input: GenerateInput): Promise<PromptPreview> {
+  const { strategy, ...body } = input;
+  const qs = strategy ? `?strategy=${encodeURIComponent(strategy)}` : "";
+  return api<PromptPreview>(`/prompt-preview${qs}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export function evaluateEmail(input: GenerateInput): Promise<EvaluationResult> {
@@ -58,7 +78,7 @@ export function evaluateEmail(input: GenerateInput): Promise<EvaluationResult> {
     method: "POST",
     body: JSON.stringify({
       request: { intent: input.intent, key_facts: input.key_facts, tone: input.tone },
-      model: input.model,
+      strategy: input.strategy,
     }),
   });
 }

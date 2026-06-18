@@ -7,8 +7,9 @@
 *.key
 secrets.*
 
-# ─── Private docs (local only) ───────────────────────────────────
+# ─── Private docs / design handoff (local only) ──────────────────
 docs/
+mailgenie-project-overview/
 
 # ─── Python / uv (backend) ───────────────────────────────────────
 .venv/

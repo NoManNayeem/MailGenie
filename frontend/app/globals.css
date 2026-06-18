@@ -1,65 +1,150 @@
+/* Inter — body / UI (must precede other @import / rules) */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
-/*
-  MailGenie palette — Red + White + Black.
-  Light, minimal surface; black ink; a single confident red accent.
-*/
-@theme {
-  --color-background: hsl(0 0% 100%);
-  --color-foreground: hsl(0 0% 7%);
+/* ── Fonts ────────────────────────────────────────────────────── */
+/* Plus Jakarta Sans — headings / display (bundled locally) */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-ExtraBold.ttf") format("truetype");
+}
 
-  --color-card: hsl(0 0% 100%);
-  --color-card-foreground: hsl(0 0% 7%);
+/* ── Design tokens (NEXT UI — purple system) ─────────────────── */
+:root {
+  /* Purple */
+  --color-purple-50: #f5f5ff;
+  --color-purple-100: #f3f2ff;
+  --color-purple-200: #efedfb;
+  --color-purple-300: #e0defc;
+  --color-purple-400: #a09bff;
+  --color-purple-500: #635bff;
+  --color-purple-600: #4e36f5;
+  --color-purple-700: #432ad8;
+  --color-purple-800: #3725ae;
+  --color-purple-900: #302689;
+  --color-purple-950: #161442;
 
-  --color-muted: hsl(0 0% 96%);
-  --color-muted-foreground: hsl(0 0% 42%);
+  /* Grey */
+  --color-grey-50: #ffffff;
+  --color-grey-100: #f6f7f9;
+  --color-grey-200: #e3e8ef;
+  --color-grey-300: #cdd5df;
+  --color-grey-400: #9aa4b2;
+  --color-grey-500: #788496;
+  --color-grey-600: #4b5565;
+  --color-grey-700: #364152;
+  --color-grey-800: #202939;
+  --color-grey-900: #181b26;
+  --color-grey-950: #000000;
 
-  --color-border: hsl(0 0% 90%);
-  --color-input: hsl(0 0% 88%);
-  --color-ring: hsl(0 72% 51%);
+  /* Red / Green / Yellow (status) */
+  --color-red-50: #fff5f6;
+  --color-red-100: #ffe8ea;
+  --color-red-200: #ffdadc;
+  --color-red-500: #ff3844;
+  --color-green-400: #33f575;
+  --color-green-500: #09e354;
+  --color-yellow-500: #f79009;
 
-  /* Black is the primary action; red is the accent/brand */
-  --color-primary: hsl(0 0% 9%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  /* Fonts */
+  --font-primary: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-secondary: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
-  --color-accent: hsl(0 72% 51%);
-  --color-accent-foreground: hsl(0 0% 100%);
-  --color-accent-soft: hsl(0 80% 97%);
-
-  /* Score semantics kept on the red/neutral axis */
-  --color-success: hsl(150 55% 38%);
-  --color-warning: hsl(33 90% 48%);
-  --color-danger: hsl(0 72% 51%);
-
-  --radius: 0.75rem;
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(16, 18, 27, 0.06);
 }
 
 * {
-  border-color: var(--color-border);
+  box-sizing: border-box;
 }
 
-html {
-  scroll-behavior: smooth;
+html,
+body {
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif;
+  background: var(--color-grey-100);
+  color: var(--color-grey-900);
+  font-family: var(--font-secondary);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Subtle red top accent bar used by the app shell */
-.brand-rule {
-  background: linear-gradient(90deg, var(--color-accent) 0%, hsl(0 0% 9%) 100%);
+/* ── Animations ──────────────────────────────────────────────── */
+@keyframes mg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mg-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mg-grow {
+  from {
+    width: 0;
+  }
 }
 
-/* Card hover lift */
-.lift {
-  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+.mg-fade {
+  animation: mg-fade 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.lift:hover {
-  box-shadow: 0 10px 30px -12px hsl(0 0% 0% / 0.18);
-  border-color: hsl(0 0% 82%);
+.mg-spin {
+  animation: mg-spin 800ms linear infinite;
+}
+
+/* Form resets to match the prototype */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+textarea,
+input,
+select,
+button {
+  font-family: inherit;
+}
+button {
+  -webkit-appearance: none;
+  appearance: none;
 }
