@@ -1,17 +1,25 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { generateAction, promptPreviewAction } from "@/app/actions";
 import type { GeneratedEmail, PromptPreview, Scenario } from "@/lib/types";
-import { ChevronDown, PlusIcon, RefreshIcon, SparkleIcon } from "@/components/icons";
+import {
+  ChevronDown,
+  CopyIcon,
+  CheckIcon,
+  PlusIcon,
+  RefreshIcon,
+  SparkleIcon,
+  XIcon,
+} from "@/components/icons";
 
 const TONES = ["Formal", "Warm", "Casual", "Urgent", "Empathetic", "Concise"];
+const CUSTOM = -1; // scenario index sentinel for hand-written input
 
 type OutView = "output" | "prompt" | "reference";
 
 export function Compose({ scenarios }: { scenarios: Scenario[] }) {
   const [sel, setSel] = useState(0);
-  const [tone, setTone] = useState<string | null>(null);
   const [outView, setOutView] = useState<OutView>("output");
   const [email, setEmail] = useState<GeneratedEmail | null>(null);
   const [latency, setLatency] = useState<number | null>(null);
@@ -19,33 +27,58 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const scenario = scenarios[sel];
-  const activeTone = tone ?? scenario?.tone ?? "Formal";
+  // Editable inputs (seeded from the first scenario; fully user-editable).
+  const first = scenarios[0];
+  const [intent, setIntent] = useState(first?.intent ?? "");
+  const [facts, setFacts] = useState<string[]>(first?.key_facts ?? [""]);
+  const [tone, setTone] = useState(first?.tone ?? "Formal");
+  const [draftFact, setDraftFact] = useState("");
 
-  // The displayed email: generated if present, else the scenario's reference as a baseline preview.
+  const reference = sel >= 0 ? scenarios[sel]?.reference_email : null;
   const shown = email;
 
-  const input = useMemo(
-    () => ({
-      intent: scenario?.intent ?? "",
-      key_facts: scenario?.key_facts ?? [],
-      tone: activeTone,
-      strategy: "advanced",
-    }),
-    [scenario, activeTone],
-  );
-
-  function selectScenario(i: number) {
+  function loadScenario(i: number) {
     setSel(i);
-    setTone(null);
     setOutView("output");
     setEmail(null);
     setLatency(null);
     setPreview(null);
     setError(null);
+    if (i >= 0) {
+      const s = scenarios[i];
+      setIntent(s.intent);
+      setFacts([...s.key_facts]);
+      setTone(s.tone);
+    }
+  }
+
+  // Any manual edit detaches from the preset → "Custom".
+  function markCustom() {
+    if (sel !== CUSTOM) setSel(CUSTOM);
+  }
+  function editFact(i: number, value: string) {
+    setFacts((f) => f.map((x, j) => (j === i ? value : x)));
+    markCustom();
+  }
+  function removeFact(i: number) {
+    setFacts((f) => f.filter((_, j) => j !== i));
+    markCustom();
+  }
+  function addFact() {
+    const v = draftFact.trim();
+    if (!v) return;
+    setFacts((f) => [...f, v]);
+    setDraftFact("");
+    markCustom();
   }
 
   function generate() {
+    const cleanFacts = facts.map((f) => f.trim()).filter(Boolean);
+    if (!intent.trim() || cleanFacts.length === 0) {
+      setError("Add an intent and at least one key fact.");
+      return;
+    }
+    const input = { intent: intent.trim(), key_facts: cleanFacts, tone, strategy: "advanced" };
     setError(null);
     setOutView("output");
     startTransition(async () => {
@@ -67,21 +100,22 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
       <div style={{ marginBottom: 28 }}>
         <h1 className="mg-fade" style={H1}>Compose an email</h1>
         <p style={{ margin: 0, fontSize: 15, color: "var(--color-grey-500)", maxWidth: 560, lineHeight: 1.5 }}>
-          Give MailGenie an intent, the key facts, and a tone. It writes a send-ready email using a
-          structured instruction prompt with explicit faithfulness, tone, and style rules.
+          Pick a sample scenario or write your own. Give MailGenie an intent, the key facts, and a
+          tone, and it writes a send-ready email using a structured instruction prompt.
         </p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "412px 1fr", gap: 24, alignItems: "start" }}>
+      <div style={GRID}>
         {/* ── INPUT CARD ── */}
         <section style={CARD}>
-          <label style={LABEL}>Test scenario</label>
+          <label style={LABEL}>Scenario</label>
           <div style={{ position: "relative", marginBottom: 22 }}>
             <select
               value={String(sel)}
-              onChange={(e) => selectScenario(Number(e.target.value))}
+              onChange={(e) => loadScenario(Number(e.target.value))}
               style={SELECT}
             >
+              <option value={String(CUSTOM)}>✎  Custom (write your own)</option>
               {scenarios.map((sc, i) => (
                 <option key={sc.name} value={String(i)}>
                   {i + 1}.  {sc.intent}
@@ -96,31 +130,58 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
           <label style={STEP_LABEL}>
             <span style={STEP_NUM}>1</span>Intent
           </label>
-          <div style={READONLY_FIELD}>{scenario?.intent}</div>
+          <textarea
+            value={intent}
+            onChange={(e) => { setIntent(e.target.value); markCustom(); }}
+            placeholder="e.g. Follow up after a discovery meeting and lock next steps"
+            rows={2}
+            style={INPUT_FIELD}
+          />
 
           <label style={STEP_LABEL}>
             <span style={STEP_NUM}>2</span>Key facts
           </label>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 22 }}>
-            {scenario?.key_facts.map((fact, i) => (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+            {facts.map((fact, i) => (
               <div key={i} style={FACT_ROW}>
                 <span style={FACT_DOT} />
-                <span style={{ fontSize: 13.5, color: "var(--color-grey-700)", lineHeight: 1.45 }}>{fact}</span>
+                <input
+                  value={fact}
+                  onChange={(e) => editFact(i, e.target.value)}
+                  placeholder="A fact that must appear…"
+                  style={FACT_INPUT}
+                />
+                <button
+                  onClick={() => removeFact(i)}
+                  aria-label="Remove fact"
+                  style={FACT_REMOVE}
+                >
+                  <XIcon size={13} />
+                </button>
               </div>
             ))}
-            <div style={ADD_FACT}>
-              <PlusIcon />Add a fact
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                value={draftFact}
+                onChange={(e) => setDraftFact(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addFact(); } }}
+                placeholder="Add a fact and press Enter"
+                style={{ ...FACT_INPUT, padding: "10px 13px", border: "1px dashed var(--color-grey-300)", borderRadius: 11, background: "var(--color-grey-50)" }}
+              />
+              <button onClick={addFact} aria-label="Add fact" style={ADD_BTN}>
+                <PlusIcon size={16} />
+              </button>
             </div>
           </div>
 
-          <label style={STEP_LABEL}>
+          <label style={{ ...STEP_LABEL, marginTop: 16 }}>
             <span style={STEP_NUM}>3</span>Tone
           </label>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 26 }}>
             {TONES.map((t) => {
-              const on = t === activeTone;
+              const on = t === tone;
               return (
-                <button key={t} onClick={() => setTone(t)} style={on ? TONE_ON : TONE_OFF}>
+                <button key={t} onClick={() => { setTone(t); markCustom(); }} style={on ? TONE_ON : TONE_OFF}>
                   {t}
                 </button>
               );
@@ -161,11 +222,17 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
             ) : outView === "output" ? (
               shown ? (
                 <div className="mg-fade">
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-                    <span style={KICKER}>Subject</span>
-                    {latency != null && (
-                      <span style={{ fontSize: 11.5, color: "var(--color-grey-400)" }}>· {latency.toFixed(2)}s</span>
-                    )}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={KICKER}>Subject</span>
+                      {latency != null && (
+                        <span style={{ fontSize: 11.5, color: "var(--color-grey-400)" }}>· {latency.toFixed(2)}s</span>
+                      )}
+                    </div>
+                    <CopyButton
+                      label="Copy email"
+                      text={`Subject: ${shown.subject}\n\n${shown.body}\n\n${shown.call_to_action}`}
+                    />
                   </div>
                   <h2 style={SUBJECT}>{shown.subject}</h2>
                   <div style={DIVIDER} />
@@ -177,7 +244,8 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
               ) : (
                 <div style={SPINNER_WRAP}>
                   <p style={{ margin: 0, fontSize: 14, color: "var(--color-grey-500)", textAlign: "center", maxWidth: 360 }}>
-                    Pick a scenario and hit <strong style={{ color: "var(--color-grey-700)" }}>Generate email</strong> to see a send-ready draft.
+                    Pick a scenario or write your own, then hit{" "}
+                    <strong style={{ color: "var(--color-grey-700)" }}>Generate email</strong> to see a send-ready draft.
                   </p>
                 </div>
               )
@@ -200,16 +268,37 @@ export function Compose({ scenarios }: { scenarios: Scenario[] }) {
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
                   <span style={PILL_GREY}>Human reference email</span>
                   <span style={{ fontSize: 12.5, color: "var(--color-grey-500)" }}>
-                    The ideal output this scenario is scored against.
+                    {reference
+                      ? "The ideal output this scenario is scored against."
+                      : "Custom inputs have no reference email — pick a sample scenario to see one."}
                   </span>
                 </div>
-                <p style={{ ...BODY, color: "var(--color-grey-600)" }}>{scenario?.reference_email}</p>
+                {reference && <p style={{ ...BODY, color: "var(--color-grey-600)" }}>{reference}</p>}
               </div>
             )}
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable (e.g. non-secure context) */
+    }
+  }
+  return (
+    <button onClick={copy} style={COPY_BTN}>
+      {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+      {copied ? "Copied" : label}
+    </button>
   );
 }
 
@@ -256,26 +345,47 @@ const STEP_NUM: React.CSSProperties = {
   display: "inline-flex", width: 18, height: 18, borderRadius: 5, background: "var(--color-purple-50)",
   color: "var(--color-purple-600)", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800,
 };
+const GRID: React.CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))",
+  gap: 24,
+  alignItems: "start",
+};
 const SELECT: React.CSSProperties = {
   width: "100%", padding: "12px 40px 12px 14px", borderRadius: 12, border: "1px solid var(--color-grey-200)",
   background: "var(--color-grey-50)", fontSize: 14, fontWeight: 500, color: "var(--color-grey-900)",
   cursor: "pointer", outline: "none",
 };
-const READONLY_FIELD: React.CSSProperties = {
+const INPUT_FIELD: React.CSSProperties = {
   width: "100%", padding: "13px 14px", borderRadius: 12, border: "1px solid var(--color-grey-200)",
-  background: "#fff", fontSize: 14, fontWeight: 500, color: "var(--color-grey-900)", marginBottom: 22, lineHeight: 1.4,
+  background: "#fff", fontSize: 14, fontWeight: 500, color: "var(--color-grey-900)", marginBottom: 22,
+  lineHeight: 1.4, outline: "none", resize: "vertical", fontFamily: "var(--font-secondary)",
 };
 const FACT_ROW: React.CSSProperties = {
-  display: "flex", alignItems: "flex-start", gap: 10, padding: "11px 13px", borderRadius: 11,
+  display: "flex", alignItems: "center", gap: 10, padding: "8px 11px", borderRadius: 11,
   border: "1px solid var(--color-grey-200)", background: "var(--color-grey-50)",
 };
 const FACT_DOT: React.CSSProperties = {
-  flex: "none", marginTop: 6, width: 6, height: 6, borderRadius: 9999, background: "var(--color-purple-400)",
+  flex: "none", width: 6, height: 6, borderRadius: 9999, background: "var(--color-purple-400)",
 };
-const ADD_FACT: React.CSSProperties = {
-  display: "flex", alignItems: "center", gap: 8, padding: "10px 13px", borderRadius: 11,
-  border: "1px dashed var(--color-grey-300)", color: "var(--color-grey-400)", fontSize: 13, fontWeight: 500,
-  cursor: "not-allowed",
+const FACT_INPUT: React.CSSProperties = {
+  flex: 1, border: "none", background: "transparent", outline: "none",
+  fontSize: 13.5, color: "var(--color-grey-800)", lineHeight: 1.45, fontFamily: "var(--font-secondary)",
+};
+const FACT_REMOVE: React.CSSProperties = {
+  flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
+  width: 22, height: 22, borderRadius: 6, border: "none", background: "transparent",
+  color: "var(--color-grey-400)", cursor: "pointer",
+};
+const ADD_BTN: React.CSSProperties = {
+  flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center",
+  width: 40, borderRadius: 11, border: "1px solid var(--color-purple-200)",
+  background: "var(--color-purple-50)", color: "var(--color-purple-600)", cursor: "pointer",
+};
+const COPY_BTN: React.CSSProperties = {
+  display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 11px", borderRadius: 9,
+  border: "1px solid var(--color-grey-200)", background: "#fff", color: "var(--color-grey-600)",
+  fontSize: 12, fontWeight: 600, cursor: "pointer",
 };
 const TONE_BASE: React.CSSProperties = {
   padding: "8px 14px", borderRadius: 9999, fontSize: 13, fontWeight: 600, cursor: "pointer",

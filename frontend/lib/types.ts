@@ -82,6 +82,7 @@ export interface Report {
   generation_model_info?: ModelInfo;
   judge_model_info?: ModelInfo;
   strategy_averages: Record<string, StrategyAverages>;
+  cross_model?: Record<string, Record<string, StrategyAverages>>;
   results: EvaluationResult[];
 }
 

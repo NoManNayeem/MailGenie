@@ -1,154 +1,183 @@
-# 10 evaluation scenarios (ported from the MailGenie design).
+# 10 evaluation scenarios — deliberately fact-dense and tone-demanding so prompt
+# quality (faithfulness + tone discipline) separates strategies, not just easy wins.
 # Each has the three generation inputs plus a human-authored reference email.
 
 - name: follow_up_discovery
-  intent: Follow up after a discovery meeting
+  intent: Follow up after a discovery meeting and lock next steps
   tone: Warm
   key_facts:
-    - Agreed to a 2-week pilot starting Monday
-    - I'll send the API docs by Wednesday
-    - Next check-in is set for the 28th
+    - Agreed to a 2-week pilot starting Monday June 9
+    - I'll send the API docs and a sandbox key by Wednesday
+    - Pilot covers up to 5,000 events/day at no cost
+    - Next check-in is booked for the 28th at 3pm ET
   reference_email: |
     Hi Maria,
 
-    Thanks for meeting today. As discussed: pilot starts Monday (2 weeks), API docs from me by Wednesday, and we'll regroup on the 28th.
+    Thank you for a great conversation today — I'm excited to get started. To recap what we agreed: the 2-week pilot kicks off Monday, June 9, and covers up to 5,000 events/day at no cost. I'll send the API docs and a sandbox key over by Wednesday so your team can dive in, and we've locked our next check-in for the 28th at 3pm ET.
 
-    Looking forward to it.
+    Looking forward to building this with you.
 
-    Best,
+    Warm regards,
     Alex
 
 - name: request_enterprise_proposal
-  intent: Request enterprise proposal details
+  intent: Request a formal enterprise proposal with specific requirements
   tone: Formal
   key_facts:
-    - Need pricing for 250 seats
-    - Require current SOC 2 documentation
-    - Decision expected by end of Q3
+    - Need pricing for 250 seats with annual billing
+    - Require current SOC 2 Type II and ISO 27001 documentation
+    - Must support SAML SSO and SCIM provisioning
+    - Decision expected by end of Q3 (September 30)
   reference_email: |
-    Dear Sales Team,
+    Dear Procurement Team,
 
-    Please send a proposal covering 250-seat pricing and your SOC 2 documentation. We aim to decide by end of Q3.
+    We are evaluating platforms for a company-wide rollout and would like to request a formal proposal. Specifically, we require pricing for 250 seats on annual billing, your current SOC 2 Type II and ISO 27001 documentation, and confirmation that the platform supports SAML SSO and SCIM provisioning.
 
-    Thank you,
+    We expect to reach a decision by the end of Q3 (September 30). Please let us know if any further detail would help.
+
+    Sincerely,
     J. Okafor
 
 - name: decline_vendor
-  intent: Decline a vendor after their pitch
+  intent: Decline a vendor after their pitch without burning the relationship
   tone: Empathetic
   key_facts:
-    - Chose another provider this cycle
-    - Genuinely impressed by their team and demo
-    - Open to revisiting next year
+    - Chose another provider for this 12-month cycle
+    - Their onboarding timeline of 6 weeks was the deciding factor
+    - Genuinely impressed by their team and the live demo
+    - Open to revisiting at renewal in Q2 next year
   reference_email: |
     Hi David,
 
-    Your team and demo were excellent, and this was a close call. For this cycle we've chosen another provider, but I'd love to reconnect next year.
+    Thank you for the care your team put into the proposal and the live demo — it genuinely stood out. After a close deliberation, we've decided to go with another provider for this 12-month cycle; the deciding factor was onboarding timeline, where we needed something faster than the six weeks quoted.
 
-    Thank you,
+    This wasn't a reflection of your product, which impressed us. I'd welcome the chance to revisit at our renewal in Q2 next year.
+
+    With appreciation,
     Sam
 
 - name: chase_overdue_invoice
-  intent: Chase an overdue invoice
+  intent: Chase an overdue invoice firmly while leaving room to resolve
   tone: Urgent
   key_facts:
     - Invoice #4471 is 21 days overdue
-    - Amount due is $12,400
-    - Services pause if unpaid by Friday
+    - Amount due is $12,480 including the late fee
+    - Services will pause Friday June 13 if unpaid
+    - Wire and card payment links are both available
   reference_email: |
-    Hi,
+    Hi Accounts Team,
 
-    Invoice #4471 ($12,400) is 21 days overdue. Please settle it by Friday to avoid a pause in services. Let me know if it's already underway.
+    This needs your attention today: invoice #4471, for $12,480 including the late fee, is now 21 days overdue. To avoid an interruption, we'll need payment by this Friday, June 13 — otherwise services will pause until the balance clears.
+
+    To make it easy, both wire and card payment links are available. If payment is already underway, just let me know and we'll hold the account.
 
     Thanks,
     Priya
 
 - name: networking_intro
-  intent: Networking intro after a meetup
+  intent: Reconnect after a meetup and propose a specific coffee
   tone: Casual
   key_facts:
-    - Met briefly at the SaaS meetup
-    - Both work in fintech onboarding
-    - Want to grab coffee next week
+    - Met at the SaaS Founders meetup on Tuesday
+    - Both work on fintech onboarding flows
+    - Want to compare notes on KYC drop-off
+    - Free Thursday or Friday afternoon near the Mission
   reference_email: |
     Hey Jordan,
 
-    Great meeting you at the meetup! Since we're both in fintech onboarding, want to grab coffee next week? Tue or Thu works for me.
+    Great running into you at the SaaS Founders meetup on Tuesday — the onboarding war stories hit home. Since we're both deep in fintech onboarding flows, I'd love to compare notes on KYC drop-off over coffee.
+
+    I'm free Thursday or Friday afternoon, somewhere near the Mission if that works for you. Either way, glad we connected.
 
     Cheers,
     Riley
 
 - name: request_extension
-  intent: Request a deadline extension
+  intent: Request a deadline extension and reassure on quality
   tone: Empathetic
   key_facts:
-    - Need 3 extra days on the deliverable
-    - A key contributor was out sick
-    - Final draft by Thursday
+    - Need 3 extra business days on the Q2 report
+    - A key analyst was out sick for most of the week
+    - New delivery date would be Thursday June 12
+    - Executive summary can still land on the original date
   reference_email: |
     Hi Lena,
 
-    With a key contributor out sick, we're a little behind. Could we take three extra days? We'll deliver the final draft by Thursday. Thanks for understanding.
+    I wanted to flag this early rather than let it surprise you. Our lead analyst was out sick for most of this week, which has put the full Q2 report slightly behind. To keep the quality where we both want it, I'd like to ask for three extra business days, moving delivery to Thursday, June 12.
+
+    So you're not blocked, I can still get the executive summary to you on the original date. Thank you for understanding.
 
     Best,
     Marcus
 
 - name: welcome_new_hire
-  intent: Welcome a new hire before day one
+  intent: Welcome a new hire and give clear day-one logistics
   tone: Warm
   key_facts:
     - Start date is Monday the 5th
-    - Setup with IT at 9:30am
-    - Buddy is Elena from design
+    - IT setup at 9:30am in the 4th-floor lab
+    - Buddy is Elena from Design
+    - First-week 1:1 with the manager is Wednesday at 2pm
   reference_email: |
     Hi Chris,
 
-    Welcome aboard! You start Monday the 5th — please meet IT at 9:30am for setup. Elena from design will be your onboarding buddy. See you then!
+    We're thrilled you're joining us — the whole team is looking forward to Monday the 5th. To get you started: please head to the 4th-floor lab at 9:30am for IT setup. Elena from Design will be your onboarding buddy for the first few weeks, and your first 1:1 with me is booked for Wednesday at 2pm.
+
+    There's nothing to prepare — just bring yourself. See you Monday!
 
     Warmly,
     The People Team
 
 - name: escalate_ticket
-  intent: Escalate a stalled support ticket
+  intent: Escalate a stalled, high-impact support ticket
   tone: Urgent
   key_facts:
-    - Ticket #8820 open for 6 days
-    - Production checkout is down
-    - Requesting a call within 2 hours
+    - Ticket #8820 has been open 6 days
+    - Production checkout has a 12% failure rate
+    - Roughly $40k/day in orders is at risk
+    - Requesting a bridge call with an engineer within 2 hours
   reference_email: |
-    Hi,
+    Hi Support Leadership,
 
-    Escalating ticket #8820 (open 6 days) — production checkout is down and customers are affected. I need a call with an engineer within 2 hours. I'm available now.
+    I'm escalating ticket #8820, open now for six days. Production checkout is failing on roughly 12% of attempts, putting about $40k/day in orders at risk — this can't wait any longer.
+
+    I'm requesting a bridge call with an engineer within the next two hours to align on a path to resolution. I'm available immediately and can bring our technical lead.
 
     Regards,
     Dana
 
 - name: thank_renewal
-  intent: Thank a client for renewing
+  intent: Thank a client for renewing and set up what's next
   tone: Warm
   key_facts:
-    - Renewed for a second year
-    - Upgraded to the growth plan
-    - Dedicated CSM assigned next week
+    - Renewed for a second year on the Growth plan
+    - Added 3 extra workspaces in the renewal
+    - A dedicated CSM, Nadia, starts with them next Monday
+    - Quarterly business review proposed for mid-July
   reference_email: |
     Hi Tomás,
 
-    Thank you for renewing for a second year and upgrading to the growth plan! A dedicated CSM will reach out next week. I'm always here if you need anything.
+    Thank you for renewing for a second year on the Growth plan — it means a great deal to have your continued trust, and we're glad you added three more workspaces this time around.
+
+    To help you get the most from it, a dedicated CSM, Nadia, starts with your account next Monday. We'd also love to set up a quarterly business review for mid-July.
 
     Warm regards,
-    Nadia
+    The Customer Team
 
 - name: schedule_demo
-  intent: Schedule a product demo
+  intent: Schedule a product demo with clear options
   tone: Concise
   key_facts:
-    - 30-minute walkthrough
-    - Three slots next Wednesday
-    - Will send a calendar invite on confirmation
+    - 30-minute walkthrough focused on reporting
+    - Offering Wednesday at 10:00, 1:00, or 3:30 ET
+    - Will send a calendar invite plus a pre-read on confirmation
+    - Can include up to 4 of their team
   reference_email: |
     Hi Priya,
 
-    Let's do a 30-minute demo. I'm open next Wednesday at 10:00, 1:00, or 3:30 — tell me which suits and I'll send an invite.
+    Let's set up a 30-minute walkthrough focused on reporting. I have three slots next Wednesday — 10:00, 1:00, or 3:30 ET — and you're welcome to bring up to four of your team.
+
+    Tell me which time works and I'll send the calendar invite along with a short pre-read.
 
     Best,
     Owen

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import type { EvaluationResult, MetricDefinition, Report } from "@/lib/types";
+import type { EvaluationResult, MetricDefinition, Report, StrategyAverages } from "@/lib/types";
 import { AlertIcon, BarsIcon, CheckIcon, TrophyIcon } from "@/components/icons";
 
 const METRIC_KEYS = ["fact_recall", "tone_accuracy", "conciseness"] as const;
@@ -33,7 +33,7 @@ export function Evaluation({
       </div>
 
       {/* Metric definition cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 18, marginBottom: 30 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 18, marginBottom: 30 }}>
         {metricDefs.map((m) => (
           <div key={m.tag} style={CARD_SM} className="mg-fade">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
@@ -129,10 +129,15 @@ function Results({ report, fallbackModel }: { report: Report; fallbackModel: str
       </div>
 
       {/* Scorecards */}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 30 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 20, marginBottom: 30 }}>
         <Scorecard recommended={aWins} title={`${modelDisplay} · ${name(aKey)}`} subtitle={label(aKey)} overall={aAvg.overall} averages={aAvg} accent />
         <Scorecard recommended={!aWins} title={`${modelDisplay} · ${name(bKey)}`} subtitle={label(bKey)} overall={bAvg.overall} averages={bAvg} />
       </div>
+
+      {/* Cross-model comparison (same A-vs-B run across models) */}
+      {report.cross_model && Object.keys(report.cross_model).length > 1 && (
+        <CrossModel crossModel={report.cross_model} stratName={stratName} />
+      )}
 
       {/* Per-scenario table */}
       <section style={{ ...CARD, padding: 0, overflow: "hidden", marginBottom: 30 }}>
@@ -208,7 +213,7 @@ function Results({ report, fallbackModel }: { report: Report; fallbackModel: str
         <h3 style={{ fontFamily: "var(--font-primary)", fontWeight: 700, fontSize: 20, margin: "0 0 22px", color: "var(--color-grey-900)", letterSpacing: "-0.01em" }}>
           Comparative analysis
         </h3>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 26 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 26 }}>
           <Analysis icon={<BarsIcon />} title="Which performed better">
             On {modelDisplay}, the {winName.toLowerCase()} scored {winAvg.overall}/100 on average versus{" "}
             {loseAvg.overall}/100 for the other strategy{gap > 0 ? `, a ${gap}-point margin` : " (a tie)"}.
@@ -224,6 +229,80 @@ function Results({ report, fallbackModel }: { report: Report; fallbackModel: str
         </div>
       </section>
     </>
+  );
+}
+
+// Pretty provider · model from a PydanticAI model string (mirrors backend describe_model).
+const PROVIDERS: Record<string, string> = {
+  openai: "OpenAI", "openai-chat": "OpenAI", groq: "Groq", anthropic: "Anthropic",
+};
+function modelLabel(modelStr: string): string {
+  const [prefix, rest] = modelStr.includes(":") ? modelStr.split(/:(.+)/) : ["", modelStr];
+  const provider = PROVIDERS[prefix] ?? (prefix ? prefix[0].toUpperCase() + prefix.slice(1) : "");
+  const model = (rest ?? modelStr).split("/").pop() ?? modelStr;
+  return provider ? `${provider} · ${model}` : model;
+}
+
+function CrossModel({
+  crossModel,
+  stratName,
+}: {
+  crossModel: Record<string, Record<string, StrategyAverages>>;
+  stratName: Record<string, string>;
+}) {
+  return (
+    <section style={{ ...CARD, padding: 0, overflow: "hidden", marginBottom: 30 }} className="mg-fade">
+      <div style={{ padding: "20px 26px", borderBottom: "1px solid var(--color-grey-200)" }}>
+        <h3 style={{ fontFamily: "var(--font-primary)", fontWeight: 700, fontSize: 17, margin: 0, color: "var(--color-grey-900)" }}>
+          Cross-model comparison
+        </h3>
+        <p style={{ margin: "2px 0 0", fontSize: 12.5, color: "var(--color-grey-500)" }}>
+          The same A-vs-B benchmark on different models. The gap shrinks as the model gets stronger —
+          a capable model already handles routine emails zero-shot, so the advanced prompt&apos;s value
+          shifts toward reliability (it holds Fact Recall at 100 even on a weaker model).
+        </p>
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <thead>
+            <tr style={{ background: "var(--color-grey-50)" }}>
+              <th style={{ ...TH, textAlign: "left", paddingLeft: 26 }}>Model</th>
+              <th style={{ ...TH, textAlign: "left" }}>Strategy</th>
+              <th style={{ ...TH, textAlign: "center" }}>Fact Recall</th>
+              <th style={{ ...TH, textAlign: "center" }}>Tone</th>
+              <th style={{ ...TH, textAlign: "center" }}>Concise</th>
+              <th style={{ ...TH, textAlign: "center" }}>Overall</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(crossModel).flatMap(([model, byStrat]) =>
+              ["advanced", "baseline"]
+                .filter((s) => byStrat[s])
+                .map((s, idx) => {
+                  const v = byStrat[s];
+                  const accent = s === "advanced";
+                  return (
+                    <tr key={`${model}-${s}`} style={{ borderBottom: "1px solid var(--color-grey-100)" }}>
+                      <td style={{ padding: "12px 26px", color: "var(--color-grey-800)", fontWeight: 600 }}>
+                        {idx === 0 ? modelLabel(model) : ""}
+                      </td>
+                      <td style={{ padding: "12px 12px", color: accent ? "var(--color-purple-600)" : "var(--color-grey-600)", fontWeight: 600 }}>
+                        {stratName[s] ?? s}
+                      </td>
+                      <td style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600 }}>{v.fact_recall}</td>
+                      <td style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600 }}>{v.tone_accuracy}</td>
+                      <td style={{ padding: "12px 10px", textAlign: "center", fontWeight: 600 }}>{v.conciseness}</td>
+                      <td style={{ padding: "12px 10px", textAlign: "center", fontWeight: 800, color: accent ? "var(--color-purple-700)" : "var(--color-grey-700)" }}>
+                        {v.overall}
+                      </td>
+                    </tr>
+                  );
+                }),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

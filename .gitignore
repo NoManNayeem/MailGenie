@@ -39,12 +39,16 @@ htmlcov/
 # uv keeps uv.lock tracked; ignore only its cache
 .uv_cache/
 
-# ─── Generated reports (keep dir, ignore artifacts) ──────────────
-# Comment these out if you want to commit benchmark results.
+# ─── Reports ─────────────────────────────────────────────────────
+# Working-copy artifacts the benchmark regenerates locally: ignore them.
 backend/app/reports/*.csv
 backend/app/reports/*.json
 backend/app/reports/*.md
 !backend/app/reports/.gitkeep
+# The top-level Reports/ directory holds the committed submission deliverables
+# (FINAL_REPORT.md, results.csv/json, analysis.md) — keep it tracked.
+!/Reports/
+!/Reports/**
 
 # ─── Node / Next.js (frontend) ───────────────────────────────────
 node_modules/

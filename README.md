@@ -4,9 +4,10 @@
 
 MailGenie turns an `Intent + Key Facts + Tone` into a polished, professional email — then scores
 every email with three custom metrics and benchmarks two **prompting strategies** head-to-head on
-the same 10-scenario dataset: **Model A** (an advanced role-play + few-shot + chain-of-thought
-prompt) versus **Model B** (a zero-shot baseline). It renders the whole story in a clean,
-two-page Next.js app.
+the same 10-scenario dataset: **Strategy A** (an advanced *instruction-spec* prompt — role +
+XML-tagged faithfulness/tone/format rules) versus **Strategy B** (a zero-shot baseline). The same
+comparison can be run **across multiple models** to show how the gap shrinks as the model gets
+stronger. It renders the whole story in a clean, two-page Next.js app.
 
 Built with the latest stable stack as of **June 2026**:
 **PydanticAI 1.107 · pydantic-evals · FastAPI · Next.js 16.2 · React 19.2 · Tailwind v4.**
@@ -37,9 +38,10 @@ Built with the latest stable stack as of **June 2026**:
 
 - 🧠 **Structured generation** — a PydanticAI agent emits a typed `GeneratedEmail{subject, body, call_to_action}`, never free text to parse.
 - 📐 **Three custom metrics** — Fact Recall (automated semantic match), Tone Accuracy (LLM-as-judge), and Conciseness & Clarity (script + readability), averaged into an Overall score.
-- ⚖️ **Strategy benchmark** — the advanced prompt (Model A) vs a zero-shot baseline (Model B) on the same 10 scenarios, same metrics, isolating the *prompt* as the variable under test.
+- ⚖️ **Strategy benchmark** — the advanced instruction-spec prompt (A) vs a zero-shot baseline (B) on the same 10 scenarios, same metrics, isolating the *prompt* as the variable. Optionally run the same comparison **across models** (e.g. `gpt-5.4` vs `gpt-5.4-mini`).
 - 🎨 **Polished two-page UI** — a **Compose** page (scenario picker, tone chips, live Email/Prompt/Reference tabs) and an **Evaluation** page (metric cards, winner callout, A/B scorecards, raw-score table, analysis) with purple accent, Plus Jakarta Sans + Inter, and smooth animations.
-- 📦 **Reproducible reports** — `results.csv`, `results.json`, and `analysis.md` written on every benchmark run.
+- 📦 **Reproducible reports** — `results.csv`, `results.json`, `analysis.md`, and a consolidated **`FINAL_REPORT.md`** written on every benchmark run (mirrored to a tracked top-level `Reports/`).
+- ✅ **Tested** — a pytest suite covers the deterministic metric, aggregation, prompt builders, and report generation.
 - 🐳 **One command up** — `docker compose up --build`.
 
 ---
@@ -59,7 +61,7 @@ flowchart LR
 ```
 
 - **Compose** — generate a send-ready email from a scenario; inspect the exact prompt and the human reference.
-- **Evaluation** — compare Model A vs Model B across the 10 scenarios on the three metrics.
+- **Evaluation** — compare Strategy A (advanced) vs Strategy B (baseline) across the 10 scenarios on the three metrics.
 
 See **[User_Manual.md](User_Manual.md)** for a component-by-component walkthrough.
 
@@ -172,20 +174,23 @@ The benchmark isolates the **prompt strategy** as the variable — both run on t
 
 ```mermaid
 flowchart LR
-    subgraph A["Model A — MailGenie (advanced)"]
-        R["Role-play persona"] --> RS["Chain-of-Thought<br/>reasoning steps"] --> FS["Few-shot example"] --> TASK_A["Task (intent/facts/tone)"]
+    subgraph A["Strategy A — Advanced (instruction-spec)"]
+        R["Concise role"] --> F["&lt;faithfulness&gt;<br/>rules"] --> T["&lt;tone&gt; rubric"] --> S["&lt;style&gt; + &lt;output&gt;<br/>+ precedence"]
     end
-    subgraph B["Model B — Baseline"]
+    subgraph B["Strategy B — Baseline"]
         TASK_B["Zero-shot instruction"]
     end
 ```
 
 | Strategy | Prompt | Purpose |
 | --- | --- | --- |
-| **A — Advanced** | Role-play + Few-shot + Chain-of-Thought | The documented advanced technique; the recommended production prompt |
+| **A — Advanced** | Instruction-spec: a concise role + XML-tagged `faithfulness` / `tone` / `style` / `output` sections + a precedence rule | The documented advanced technique; the recommended production prompt |
 | **B — Baseline** | Plain zero-shot instruction | A control to measure the advanced prompt's lift |
 
-The full templates live in [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py). The
+This follows current **GPT-5-era prompting guidance**: the models are highly literal and reason
+internally, so the advanced prompt deliberately **omits chain-of-thought and few-shot** (both
+inflate length and can leak into output fields) in favour of terse, explicit specs. The full
+templates live in [`backend/app/agents/prompts.py`](backend/app/agents/prompts.py); the
 **Compose → Prompt** tab renders the exact advanced prompt with your inputs filled in.
 
 ---
@@ -203,6 +208,13 @@ the model. A separate, stronger model serves as the **judge** for the Tone Accur
 Any PydanticAI-supported model works — e.g. `groq:openai/gpt-oss-120b` for fast, low-cost runs.
 Set `GENERATION_MODEL` / `JUDGE_MODEL` in `.env`.
 
+**Cross-model comparison.** The same A-vs-B benchmark can be run on several models at once
+(`python -m app.cli cross-model --models openai:gpt-5.4 openai:gpt-5.4-mini`). The report then
+includes a cross-model table showing how the advanced-vs-baseline gap behaves as model capability
+changes — on a strong model the two strategies converge, while the advanced prompt's explicit
+faithfulness rules keep **Fact Recall at 100** even on a weaker model where the baseline starts
+dropping facts.
+
 ---
 
 ## Project structure
@@ -214,13 +226,14 @@ MailGenie/
 │   │   ├── agents/               generator.py + prompts.py (strategy A vs B)
 │   │   ├── evals/                metrics.py (Recall/Tone/Concise) · aggregator.py
 │   │   ├── data/                 scenarios.yaml — 10 scenarios + human reference emails
-│   │   ├── reports/              generated results.csv / results.json / analysis.md
-│   │   ├── benchmark.py          benchmark runner + report writers
-│   │   ├── cli.py                python -m app.cli benchmark
-│   │   ├── config.py             settings (models, keys, CORS)
+│   │   ├── reports/              generated results.csv / .json / analysis.md / FINAL_REPORT.md
+│   │   ├── benchmark.py          benchmark runner, cross-model, report writers
+│   │   ├── cli.py                python -m app.cli {benchmark,cross-model,report}
+│   │   ├── config.py             settings + describe_model() (provider · model labels)
 │   │   ├── dataset.py            scenario loader
 │   │   ├── schemas.py            shared Pydantic models
 │   │   └── main.py               FastAPI routes
+│   ├── tests/                    pytest suite (metrics, aggregator, prompts, reports)
 │   ├── pyproject.toml            uv-managed deps
 │   └── Dockerfile
 ├── frontend/                     Next.js 16 app
@@ -229,6 +242,7 @@ MailGenie/
 │   ├── public/fonts/             Plus Jakarta Sans (bundled)
 │   ├── lib/                      api client · types · utils
 │   └── Dockerfile
+├── Reports/                      tracked deliverables (FINAL_REPORT.md, CSV/JSON, analysis)
 ├── docker-compose.yml
 ├── .env.example                  copy to .env and add API keys
 ├── README.md
@@ -272,7 +286,11 @@ flowchart LR
 cd backend
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
-uv run python -m app.cli benchmark        # writes app/reports/*
+uv run python -m app.cli benchmark        # A vs B on GENERATION_MODEL; writes reports
+uv run python -m app.cli cross-model \    # same comparison across several models
+  --models openai:gpt-5.4 openai:gpt-5.4-mini
+uv run python -m app.cli report           # rebuild reports from cached results.json
+uv run pytest -q                          # run the test suite
 ```
 
 **Frontend** (Node 22+):
@@ -325,12 +343,14 @@ curl -X POST http://localhost:8000/evaluate \
 
 ## Reports & deliverables
 
-Every benchmark run writes to `backend/app/reports/`:
+Every benchmark run writes to `backend/app/reports/` and mirrors the files to a tracked,
+top-level **`Reports/`** directory (the submission deliverables):
 
 | File | Contents |
 | --- | --- |
+| **`FINAL_REPORT.md`** | Consolidated deliverable: prompt template, the 3 metric definitions/logic, raw evaluation data, cross-model comparison, and the comparative analysis. Print to PDF for submission. |
 | **`results.csv`** | Raw per-scenario scores (Fact Recall / Tone Accuracy / Conciseness / Overall + latency) for all 10 scenarios × both strategies |
-| **`results.json`** | Full structured detail incl. judge reasoning, covered/missing facts, metric definitions, strategy labels, and per-strategy averages |
+| **`results.json`** | Full structured detail incl. judge reasoning, covered/missing facts, metric definitions, strategy labels, per-strategy averages, and the cross-model matrix |
 | **`analysis.md`** | One-page comparative analysis: winner, the lower performer's biggest failure mode, and the production recommendation justified by metric data |
 
 ---

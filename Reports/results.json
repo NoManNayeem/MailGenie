@@ -1,0 +1,1010 @@
+{
+  "metric_definitions": [
+    {
+      "tag": "Metric 01",
+      "name": "Fact Recall",
+      "focus": "Fact Recall \u00b7 Specificity",
+      "method": "Automated \u00b7 semantic match",
+      "logic": "Each required key fact is checked for presence in the output via semantic match. Score = facts covered \u00f7 facts required."
+    },
+    {
+      "tag": "Metric 02",
+      "name": "Tone Accuracy",
+      "focus": "Tone Adherence",
+      "method": "LLM-as-judge",
+      "logic": "A judge model rates how faithfully the email's register matches the requested tone on a 1\u20135 scale, normalized to 100."
+    },
+    {
+      "tag": "Metric 03",
+      "name": "Conciseness & Clarity",
+      "focus": "Conciseness \u00b7 Fluency",
+      "method": "Script + readability",
+      "logic": "Penalizes filler and redundancy against an ideal length band; rewards clear, scannable structure and clean grammar."
+    }
+  ],
+  "weights": {
+    "fact_recall": 0.3333333333333333,
+    "tone_accuracy": 0.3333333333333333,
+    "conciseness": 0.3333333333333333
+  },
+  "strategy_labels": {
+    "advanced": "Instruction-spec prompt (role + faithfulness/tone/format rules)",
+    "baseline": "Zero-shot instruction prompt"
+  },
+  "generation_model_info": {
+    "provider": "OpenAI",
+    "model": "gpt-5.4",
+    "display": "OpenAI \u00b7 gpt-5.4"
+  },
+  "judge_model_info": {
+    "provider": "OpenAI",
+    "model": "gpt-5.5",
+    "display": "OpenAI \u00b7 gpt-5.5"
+  },
+  "strategy_averages": {
+    "advanced": {
+      "fact_recall": 100.0,
+      "tone_accuracy": 94.0,
+      "conciseness": 98.9,
+      "overall": 97.6,
+      "avg_latency": 2.09
+    },
+    "baseline": {
+      "fact_recall": 100.0,
+      "tone_accuracy": 94.0,
+      "conciseness": 98.3,
+      "overall": 97.4,
+      "avg_latency": 2.59
+    }
+  },
+  "cross_model": {
+    "openai:gpt-5.4": {
+      "advanced": {
+        "fact_recall": 100.0,
+        "tone_accuracy": 94.0,
+        "conciseness": 97.9,
+        "overall": 97.3,
+        "avg_latency": 2.43
+      },
+      "baseline": {
+        "fact_recall": 100.0,
+        "tone_accuracy": 92.0,
+        "conciseness": 99.0,
+        "overall": 97.0,
+        "avg_latency": 2.23
+      }
+    },
+    "openai:gpt-5.4-mini": {
+      "advanced": {
+        "fact_recall": 100.0,
+        "tone_accuracy": 88.0,
+        "conciseness": 96.5,
+        "overall": 94.8,
+        "avg_latency": 1.42
+      },
+      "baseline": {
+        "fact_recall": 97.5,
+        "tone_accuracy": 94.0,
+        "conciseness": 99.5,
+        "overall": 97.0,
+        "avg_latency": 1.67
+      }
+    }
+  },
+  "results": [
+    {
+      "scenario_name": "follow_up_discovery",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Excited for the pilot",
+        "body": "Hi,\n\nIt was great meeting and aligning on the next steps. I am thrilled that we agreed to a 2-week pilot starting Monday June 9.\n\nI will send the API docs and a sandbox key by Wednesday. The pilot covers up to 5,000 events/day at no cost, and our next check-in is booked for the 28th at 3pm ET.\n\nLooking forward to getting this underway.\n\nBest,\n",
+        "call_to_action": "Please look out for the API docs and sandbox key by Wednesday."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Agreed to a 2-week pilot starting Monday June 9",
+            "I'll send the API docs and a sandbox key by Wednesday",
+            "Pilot covers up to 5,000 events/day at no cost",
+            "Next check-in is booked for the 28th at 3pm ET"
+          ],
+          "missing_facts": [],
+          "reasoning": "All 4 required facts are stated explicitly in the email, so the score is 100."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Warm, upbeat, and professional",
+          "reasoning": "The email uses positive phrasing like \u201cgreat meeting,\u201d \u201cthrilled,\u201d and \u201clooking forward,\u201d which fits a warm tone, though the logistical details and slightly repetitive closing make it more professional/informational than warmly personal."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 66,
+          "notes": [
+            "Length on target (66 words).",
+            "Readable (Flesch 86)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 93.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.299
+    },
+    {
+      "scenario_name": "request_enterprise_proposal",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Enterprise Proposal Request",
+        "body": "Hello,\n\nWe are requesting a formal enterprise proposal. Please include pricing for 250 seats with annual billing. We also require current SOC 2 Type II and ISO 27001 documentation.\n\nIn addition, the solution must support SAML SSO and SCIM provisioning. Our decision is expected by the end of Q3, September 30.\n\nBest regards,",
+        "call_to_action": "Please send the formal enterprise proposal with the requested pricing, documentation, and support details."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Need pricing for 250 seats with annual billing",
+            "Require current SOC 2 Type II and ISO 27001 documentation",
+            "Must support SAML SSO and SCIM provisioning",
+            "Decision expected by end of Q3 (September 30)"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching numbers, documentation names, technical requirements, and deadline."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Formal and businesslike",
+          "reasoning": "The email uses professional vocabulary, concise structured sentences, appropriate formality, and neutral emotion, matching the requested formal tone very closely."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 53,
+          "notes": [
+            "Length on target (53 words)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 1.965
+    },
+    {
+      "scenario_name": "decline_vendor",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Thank You for the Pitch",
+        "body": "Hello,\n\nI know these decisions are not easy on your side, and I want to share our update with care. We have chosen another provider for this 12-month cycle.\n\nPlease know this was a difficult call because we were genuinely impressed by your team and the live demo. The deciding factor was the onboarding timeline of 6 weeks.\n\nWe are open to revisiting this at renewal in Q2 next year, and I truly appreciate the time and effort your team invested.\n\nBest,\n",
+        "call_to_action": "Please stay in touch for a possible revisit at renewal in Q2 next year."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Chose another provider for this 12-month cycle",
+            "Their onboarding timeline of 6 weeks was the deciding factor",
+            "Genuinely impressed by their team and the live demo",
+            "Open to revisiting at renewal in Q2 next year"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching wording and details, so coverage is 4/4 and the score is 100."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Empathetic and appreciative",
+          "reasoning": "The email uses caring, considerate word choice, acknowledges difficulty and effort, maintains appropriate formality, and softens disappointing news with appreciation and openness to future contact."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 82,
+          "notes": [
+            "Length on target (82 words).",
+            "Readable (Flesch 64)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.258
+    },
+    {
+      "scenario_name": "chase_overdue_invoice",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Urgent: Invoice Payment Needed",
+        "body": "Hello,\n\nThis invoice is overdue. The amount due is $12,480, including the late fee. If payment is not received, services will pause Friday June 13.\n\nTo help resolve this quickly, wire and card payment links are both available. Please let me know if there is anything preventing payment so we can address it promptly.\n\nBest,\n",
+        "call_to_action": "Please submit payment using the wire or card link today."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Invoice",
+            "Amount due is $12,480 including the late fee",
+            "Services will pause Friday June 13 if unpaid",
+            "Wire and card payment links are both available"
+          ],
+          "missing_facts": [],
+          "reasoning": "All required facts are explicitly stated in the email: it refers to the invoice, gives the exact amount with late fee, states the service pause date if unpaid, and notes both wire and card payment links are available."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Urgent and professional",
+          "reasoning": "The email clearly conveys urgency through direct wording, a deadline, overdue/payment consequences, and a same-day call to action while maintaining concise, professional formality."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 55,
+          "notes": [
+            "Length on target (55 words).",
+            "Readable (Flesch 71)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.565
+    },
+    {
+      "scenario_name": "networking_intro",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Coffee this week?",
+        "body": "Hi,\n\nIt was great meeting you at the SaaS Founders meetup on Tuesday. Since we both work on fintech onboarding flows, I\u2019d love to compare notes on KYC drop-off.\n\nI\u2019m free Thursday or Friday afternoon and can meet near the Mission if that works for you. Would be great to continue the conversation.\n\nBest,\n",
+        "call_to_action": "Let me know whether Thursday or Friday afternoon near the Mission works better for coffee."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Met at the SaaS Founders meetup on Tuesday",
+            "Both work on fintech onboarding flows",
+            "Want to compare notes on KYC drop-off",
+            "Free Thursday or Friday afternoon near the Mission"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching names, timing, subject matter, and location availability."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Friendly professional / lightly casual",
+          "reasoning": "The email is approachable and conversational enough for casual coffee outreach, but terms like \u201cfintech onboarding flows,\u201d \u201cKYC drop-off,\u201d and the polished structure make it somewhat more professional than fully casual."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 54,
+          "notes": [
+            "Length on target (54 words).",
+            "Readable (Flesch 79)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 93.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 1.861
+    },
+    {
+      "scenario_name": "request_extension",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Request for Q2 Extension",
+        "body": "Hello,\n\nI know timeline changes can be frustrating, and I appreciate your understanding here. I am writing to request 3 extra business days on the Q2 report, as a key analyst was out sick for most of the week.\n\nTo help keep things moving, the executive summary can still land on the original date. The full report\u2019s new delivery date would be Thursday June 12.\n\nThank you for your patience and support.\n\nBest,\n",
+        "call_to_action": "Please confirm the extension to Thursday June 12."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Need 3 extra business days on the Q2 report",
+            "A key analyst was out sick for most of the week",
+            "New delivery date would be Thursday June 12",
+            "Executive summary can still land on the original date"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are stated explicitly in the email with matching wording and dates, so coverage is 4/4 = 100%."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Empathetic and professional",
+          "reasoning": "The email directly acknowledges potential frustration, expresses appreciation and thanks, offers a helpful compromise, and maintains a calm professional tone aligned with an empathetic request."
+        },
+        "conciseness": {
+          "score": 95.0,
+          "word_count": 73,
+          "notes": [
+            "Length on target (73 words).",
+            "Filler: \"i am writing to\"",
+            "Readable (Flesch 68)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 98.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (95)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.293
+    },
+    {
+      "scenario_name": "welcome_new_hire",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Excited for Your First Week",
+        "body": "Hello,\n\nWe are thrilled to welcome you on Monday the 5th and are so glad you will be joining us. To help your first day go smoothly, your IT setup is scheduled for 9:30am in the 4th-floor lab.\n\nYou will also have Elena from Design as your buddy, so you will have a friendly go-to person as you get settled in. Your first-week 1:1 with your manager is set for Wednesday at 2pm.\n\nLooking forward to having you with us.\n\nBest,\n",
+        "call_to_action": "Please note these day-one and first-week details."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Start date is Monday the 5th",
+            "IT setup at 9:30am in the 4th-floor lab",
+            "Buddy is Elena from Design",
+            "First-week 1:1 with the manager is Wednesday at 2pm"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email, with matching dates, times, locations, names, and roles."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Warm and welcoming with a practical/informational close",
+          "reasoning": "The email uses warm language like \u201cthrilled,\u201d \u201cso glad,\u201d and \u201cfriendly go-to person,\u201d but the final sentence is more procedural and slightly reduces the warmth."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 81,
+          "notes": [
+            "Length on target (81 words).",
+            "Readable (Flesch 81)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 93.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.455
+    },
+    {
+      "scenario_name": "escalate_ticket",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Urgent Support Escalation",
+        "body": "Hello,\n\nProduction checkout has a 12% failure rate, and roughly $40k/day in orders is at risk. I am escalating this ticket due to the business impact.\n\nWe need a bridge call with an engineer within 2 hours to address this issue as quickly as possible.\n\nThank you,\n[Your Name]",
+        "call_to_action": "Please arrange a bridge call with an engineer within 2 hours."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Ticket",
+            "Production checkout has a 12% failure rate",
+            "Roughly $40k/day in orders is at risk",
+            "Requesting a bridge call with an engineer within 2 hours"
+          ],
+          "missing_facts": [],
+          "reasoning": "All required facts are explicitly present: the email mentions escalating the ticket, states the 12% production checkout failure rate, identifies roughly $40k/day in orders at risk, and requests a bridge call with an engineer within 2 hours."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Urgent and business-critical",
+          "reasoning": "The email strongly matches the requested urgent tone through explicit urgency markers, quantified business impact, a clear escalation, and a time-bound action request while remaining professional."
+        },
+        "conciseness": {
+          "score": 98.8,
+          "word_count": 49,
+          "notes": [
+            "Too short (49 words; ideal 50\u2013130).",
+            "Readable (Flesch 70)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 99.6,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (99)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 1.463
+    },
+    {
+      "scenario_name": "thank_renewal",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Thank You for Renewing",
+        "body": "Hi there,\n\nThank you so much for renewing for a second year on the Growth plan. We are thrilled to continue working with you, and it is great to see that you added 3 extra workspaces in the renewal as well.\n\nI also wanted to share what is coming next. Your dedicated CSM, Nadia, starts with you next Monday, and we would love to propose a quarterly business review for mid-July.\n\nThanks again for being with us.\n\nBest,\n",
+        "call_to_action": "Please let us know if mid-July works for the quarterly business review."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Renewed for a second year on the Growth plan",
+            "Added 3 extra workspaces in the renewal",
+            "A dedicated CSM, Nadia, starts with them next Monday",
+            "Quarterly business review proposed for mid-July"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are stated explicitly in the email with matching plan, quantity, name/timing, and QBR timing; score: 100."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Warm, appreciative, and professional",
+          "reasoning": "The email uses friendly gratitude, positive phrasing like \u201cthrilled,\u201d and a collaborative close while maintaining appropriate professionalism, matching a warm tone very well."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 78,
+          "notes": [
+            "Length on target (78 words).",
+            "Readable (Flesch 77)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.17
+    },
+    {
+      "scenario_name": "schedule_demo",
+      "strategy": "advanced",
+      "email": {
+        "subject": "Demo time options",
+        "body": "Hello,\n\nI would like to schedule a 30-minute walkthrough focused on reporting. I can offer Wednesday at 10:00, 1:00, or 3:30 ET.\n\nYou can include up to 4 of your team. Once you confirm a time, I will send a calendar invite plus a pre-read.\n\nBest,\n",
+        "call_to_action": "Please reply with your preferred Wednesday time: 10:00, 1:00, or 3:30 ET."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "30-minute walkthrough focused on reporting",
+            "Offering Wednesday at 10:00, 1:00, or 3:30 ET",
+            "Will send a calendar invite plus a pre-read on confirmation",
+            "Can include up to 4 of their team"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching details."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Concise and professional",
+          "reasoning": "The email uses brief sentences, direct scheduling options, minimal detail, and a clear call to action, matching the requested concise tone very well."
+        },
+        "conciseness": {
+          "score": 95.2,
+          "word_count": 46,
+          "notes": [
+            "Too short (46 words; ideal 50\u2013130).",
+            "Readable (Flesch 85)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 98.4,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (95)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 1.586
+    },
+    {
+      "scenario_name": "follow_up_discovery",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Next Steps for the Pilot",
+        "body": "Hi [Name],\n\nThanks again for the great conversation today. I\u2019m excited to keep things moving and get the pilot underway.\n\nAs discussed, we\u2019re set to begin a two-week pilot starting Monday, June 9. I\u2019ll send over the API docs and a sandbox key by Wednesday so your team has what it needs to get started. The pilot will cover up to 5,000 events per day at no cost.\n\nWe also have our next check-in booked for the 28th at 3:00 p.m. ET, which will be a good chance to review progress and align on any follow-up items.\n\nLooking forward to working together.\n\nBest,\n[Your Name]",
+        "call_to_action": "Please confirm that Monday, June 9 still works for your team to begin the pilot."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Agreed to a 2-week pilot starting Monday June 9",
+            "I'll send the API docs and a sandbox key by Wednesday",
+            "Pilot covers up to 5,000 events/day at no cost",
+            "Next check-in is booked for the 28th at 3pm ET"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching dates, times, quantities, and terms, so the score is 100."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Warm, professional, and collaborative",
+          "reasoning": "The email closely matches a warm tone with appreciative word choice, positive emotion (\u201cgreat conversation,\u201d \u201cexcited,\u201d \u201clooking forward\u201d), clear but friendly structure, and professional formality without feeling cold."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 105,
+          "notes": [
+            "Length on target (105 words).",
+            "Readable (Flesch 80)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.32
+    },
+    {
+      "scenario_name": "request_enterprise_proposal",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Request for Enterprise Proposal",
+        "body": "Hello,\n\nI am reaching out to request a formal enterprise proposal for your platform.\n\nPlease provide pricing for 250 seats on an annual billing basis. In addition, we require your current SOC 2 Type II and ISO 27001 documentation for our security review.\n\nFrom a technical and administrative perspective, our evaluation requires support for SAML single sign-on and SCIM provisioning.\n\nWe expect to make a decision by the end of Q3, September 30, so we would appreciate receiving your proposal and supporting materials at your earliest convenience.\n\nThank you for your time and consideration.\n\nBest regards,",
+        "call_to_action": "Please send your formal proposal, pricing, and security documentation at your earliest convenience."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Need pricing for 250 seats with annual billing",
+            "Require current SOC 2 Type II and ISO 27001 documentation",
+            "Must support SAML SSO and SCIM provisioning",
+            "Decision expected by end of Q3 (September 30)"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching numbers, standards, technical requirements, and decision date."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Formal",
+          "reasoning": "The email uses professional vocabulary, polite phrasing, complete sentences, appropriate structure, and restrained emotion that closely match a formal tone."
+        },
+        "conciseness": {
+          "score": 88.0,
+          "word_count": 96,
+          "notes": [
+            "Length on target (96 words).",
+            "Dense prose (Flesch 40)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 96.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (88)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.397
+    },
+    {
+      "scenario_name": "decline_vendor",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Decision on This Cycle",
+        "body": "Hi [Vendor Name],\n\nThank you again for taking the time to walk us through your solution. We were genuinely impressed by your team and the live demo, and we appreciated the thoughtfulness and professionalism throughout the process.\n\nAfter careful consideration, we\u2019ve decided to move forward with another provider for this 12-month cycle. The deciding factor came down to onboarding timeline, as we needed a faster path than the six weeks required in your current approach.\n\nThis was a difficult decision because we saw real strengths in what you presented. We\u2019d welcome the opportunity to revisit the conversation at renewal in Q2 next year, as we believe there could be a strong fit down the road.\n\nThank you again for your time and partnership throughout this process.\n\nBest,\n[Your Name]",
+        "call_to_action": "Please feel free to reach out in Q2 next year so we can reconnect at renewal."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Chose another provider for this 12-month cycle",
+            "Their onboarding timeline of 6 weeks was the deciding factor",
+            "Genuinely impressed by their team and the live demo",
+            "Open to revisiting at renewal in Q2 next year"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email, including the 12-month cycle, six-week onboarding timeline as the deciding factor, positive impression of the team/demo, and willingness to revisit at Q2 renewal."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Empathetic and professional",
+          "reasoning": "The email uses appreciative, considerate language, explains the decision respectfully, acknowledges the vendor\u2019s effort and strengths, and maintains a warm future-oriented tone while delivering disappointing news."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 129,
+          "notes": [
+            "Length on target (129 words).",
+            "Readable (Flesch 57)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 3.575
+    },
+    {
+      "scenario_name": "chase_overdue_invoice",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Overdue Invoice Payment Required",
+        "body": "Hello,\n\nI\u2019m following up regarding the overdue invoice on your account. The total amount now due is $12,480, including the late fee.\n\nPlease note that if payment is not received, services will be paused effective Friday, June 13. We want to avoid any interruption and are happy to help get this resolved promptly.\n\nFor your convenience, both wire and card payment links are available. If payment has already been sent, please reply with the remittance details so we can update our records.\n\nThank you,\n[Your Name]",
+        "call_to_action": "Please submit the $12,480 payment today or reply with your remittance details."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Invoice",
+            "Amount due is $12,480 including the late fee",
+            "Services will pause Friday June 13 if unpaid",
+            "Wire and card payment links are both available"
+          ],
+          "missing_facts": [],
+          "reasoning": "All required facts are explicitly present in the email, including the invoice reference, exact amount with late fee, service pause date/condition, and availability of both wire and card payment links."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Urgent and professional",
+          "reasoning": "The email clearly conveys urgency through direct payment demands, a same-day deadline, and consequences for nonpayment, while maintaining professional and concise wording."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 86,
+          "notes": [
+            "Length on target (86 words).",
+            "Readable (Flesch 65)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 3.143
+    },
+    {
+      "scenario_name": "networking_intro",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Coffee after SaaS Founders?",
+        "body": "Hi there,\n\nIt was great meeting you at the SaaS Founders meetup on Tuesday. Since we\u2019re both working on fintech onboarding flows, I thought it could be useful to compare notes on KYC drop-off.\n\nIf you\u2019re up for it, I\u2019d love to grab coffee Thursday or Friday afternoon somewhere near the Mission.\n\nBest,\n[Your Name]",
+        "call_to_action": "Let me know which afternoon works best for coffee near the Mission."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Met at the SaaS Founders meetup on Tuesday",
+            "Both work on fintech onboarding flows",
+            "Want to compare notes on KYC drop-off",
+            "Free Thursday or Friday afternoon near the Mission"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email, including the meetup/date, shared work area, purpose of comparing KYC drop-off notes, and availability/location for coffee."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Casual-professional",
+          "reasoning": "The email is friendly and approachable with a coffee invite and simple phrasing, though terms like \u201cfintech onboarding flows\u201d and \u201cKYC drop-off\u201d add a slightly professional/networking feel rather than fully casual."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 55,
+          "notes": [
+            "Length on target (55 words).",
+            "Readable (Flesch 81)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 93.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.366
+    },
+    {
+      "scenario_name": "request_extension",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Request for Q2 Report Extension",
+        "body": "Hi [Name],\n\nI wanted to reach out and request a three-business-day extension on the Q2 report. One of our key analysts was out sick for most of the week, which has affected our timeline.\n\nTo ensure we deliver the level of quality and accuracy you expect, we would like to move the full report delivery to Thursday, June 12. That said, we can still provide the executive summary on the original due date so you have the key highlights on time.\n\nI appreciate your understanding, and we remain focused on delivering a strong final report.\n\nBest,\n[Your Name]",
+        "call_to_action": "Please let me know if Thursday, June 12 works for the full report delivery."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Need 3 extra business days on the Q2 report",
+            "A key analyst was out sick for most of the week",
+            "New delivery date would be Thursday June 12",
+            "Executive summary can still land on the original date"
+          ],
+          "missing_facts": [],
+          "reasoning": "All required facts are explicitly stated in the email: the three-business-day extension, the analyst illness, the June 12 full report delivery date, and the executive summary remaining on the original due date."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Professional, considerate, and mildly empathetic",
+          "reasoning": "The email shows understanding and flexibility through appreciative language and a compromise, but it is more formally professional and solution-focused than deeply empathetic in emotion or phrasing."
+        },
+        "conciseness": {
+          "score": 95.0,
+          "word_count": 98,
+          "notes": [
+            "Length on target (98 words).",
+            "Filler: \"i wanted to reach out\"",
+            "Readable (Flesch 60)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 91.7,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (95)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.731
+    },
+    {
+      "scenario_name": "welcome_new_hire",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Welcome to the Team",
+        "body": "Hi there,\n\nWelcome to the team! We\u2019re excited to have you joining us.\n\nYour first day will be Monday the 5th. Please plan to be at the 4th-floor lab at 9:30am for your IT setup. You\u2019ll also be paired with Elena from Design, who will be your buddy as you get settled in.\n\nLooking ahead, your first-week 1:1 with your manager is scheduled for Wednesday at 2pm.\n\nWe\u2019re looking forward to meeting you and helping you get started.\n\nBest,\n[Your Name]",
+        "call_to_action": "Please confirm that you have your day-one schedule."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Start date is Monday the 5th",
+            "IT setup at 9:30am in the 4th-floor lab",
+            "Buddy is Elena from Design",
+            "First-week 1:1 with the manager is Wednesday at 2pm"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching dates, times, locations, names, and roles."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Warm and welcoming with practical/professional details",
+          "reasoning": "The email uses friendly, positive phrasing (\u201cWelcome,\u201d \u201cexcited,\u201d \u201clooking forward\u201d) while keeping instructions clear and moderately formal, matching a warm tone very well."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 81,
+          "notes": [
+            "Length on target (81 words).",
+            "Readable (Flesch 86)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.051
+    },
+    {
+      "scenario_name": "escalate_ticket",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Urgent Escalation: Production Checkout Failures",
+        "body": "Hello Support Team,\n\nI\u2019m escalating a stalled support ticket regarding a production issue affecting checkout. We are currently seeing a 12% failure rate in production checkout, and this is putting approximately $40,000 per day in orders at risk.\n\nGiven the business impact and the lack of progress so far, we need immediate assistance from your engineering team. Please prioritize this ticket and help us move toward resolution as quickly as possible.\n\nWe are requesting a bridge call with an engineer within the next two hours to troubleshoot this live issue in real time. Please confirm availability as soon as possible.\n\nThank you,\n[Your Name]",
+        "call_to_action": "Please confirm a bridge call with an engineer within the next two hours."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Ticket",
+            "Production checkout has a 12% failure rate",
+            "Roughly $40k/day in orders is at risk",
+            "Requesting a bridge call with an engineer within 2 hours"
+          ],
+          "missing_facts": [],
+          "reasoning": "All required facts are explicitly present: the email mentions a stalled/prioritized support ticket, a 12% production checkout failure rate, approximately $40,000 per day in orders at risk, and requests a bridge call with an engineer within the next two hours."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Urgent and escalatory",
+          "reasoning": "The email strongly matches the requested urgent tone through explicit urgency cues, concrete business impact, short action-oriented requests, and firm deadlines without excessive emotion."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 104,
+          "notes": [
+            "Length on target (104 words)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 3.089
+    },
+    {
+      "scenario_name": "thank_renewal",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Thank You for Renewing",
+        "body": "Hi [Client Name],\n\nThank you for renewing with us for a second year on the Growth plan. We\u2019re excited to continue supporting your team, and we\u2019re especially glad to see you\u2019ve added three extra workspaces as part of this renewal.\n\nTo help you get the most value in the year ahead, your dedicated Customer Success Manager, Nadia, will be starting with your team next Monday. She\u2019ll be your main point of contact and will work closely with you on goals, adoption, and planning.\n\nWe\u2019d also love to get your quarterly business review on the calendar for mid-July so we can align on priorities and make sure everything is set up for a strong next quarter.\n\nThanks again for your continued partnership.\n\nBest,\n[Your Name]",
+        "call_to_action": "Please reply with your availability for a mid-July quarterly business review."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "Renewed for a second year on the Growth plan",
+            "Added 3 extra workspaces in the renewal",
+            "A dedicated CSM, Nadia, starts with them next Monday",
+            "Quarterly business review proposed for mid-July"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly stated in the email with matching plan, quantities, names, timing, and proposed QBR date; score: 100."
+        },
+        "tone_accuracy": {
+          "score": 80.0,
+          "detected_tone": "Warm, appreciative, and professionally supportive",
+          "reasoning": "The email uses appreciative language and positive framing, with a friendly but still businesslike structure; it matches a warm tone well, though the closing action request is slightly direct and procedural."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 124,
+          "notes": [
+            "Length on target (124 words).",
+            "Readable (Flesch 66)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 93.3,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 2.612
+    },
+    {
+      "scenario_name": "schedule_demo",
+      "strategy": "baseline",
+      "email": {
+        "subject": "Wednesday demo options",
+        "body": "Hi,\n\nI\u2019d be happy to schedule a 30-minute product walkthrough focused on reporting. I\u2019m available Wednesday at 10:00 AM, 1:00 PM, or 3:30 PM ET.\n\nIf helpful, you\u2019re welcome to include up to four members of your team. Once you confirm a time, I\u2019ll send a calendar invite along with a short pre-read.\n\nBest,\n[Your Name]",
+        "call_to_action": "Reply with your preferred Wednesday time slot and attendees."
+      },
+      "metrics": {
+        "fact_recall": {
+          "score": 100.0,
+          "covered_facts": [
+            "30-minute walkthrough focused on reporting",
+            "Offering Wednesday at 10:00, 1:00, or 3:30 ET",
+            "Will send a calendar invite plus a pre-read on confirmation",
+            "Can include up to 4 of their team"
+          ],
+          "missing_facts": [],
+          "reasoning": "All four required facts are explicitly present in the email with matching duration, focus, time slots/time zone, confirmation follow-up, and attendee limit."
+        },
+        "tone_accuracy": {
+          "score": 100.0,
+          "detected_tone": "Concise and professional",
+          "reasoning": "The email is brief, direct, and clearly structured with short sentences, minimal detail, professional wording, and no unnecessary emotional language, matching the requested concise tone very well."
+        },
+        "conciseness": {
+          "score": 100.0,
+          "word_count": 56,
+          "notes": [
+            "Length on target (56 words).",
+            "Readable (Flesch 76)."
+          ]
+        }
+      },
+      "summary": {
+        "overall_score": 100.0,
+        "recommendation": "Send-ready",
+        "strengths": [
+          "Strong fact recall (100)",
+          "Strong tone accuracy (100)",
+          "Strong conciseness & clarity (100)"
+        ],
+        "weaknesses": []
+      },
+      "latency_seconds": 1.622
+    }
+  ]
+}

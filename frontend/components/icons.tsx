@@ -69,6 +69,19 @@ export const CheckIcon = ({ size = 13, ...p }: P) => (
   </svg>
 );
 
+export const CopyIcon = ({ size = 14, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+);
+
+export const XIcon = ({ size = 14, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+
 export const TrophyIcon = ({ size = 24, ...p }: P) => (
   <svg {...base(size)} strokeWidth={2.1} {...p}>
     <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
